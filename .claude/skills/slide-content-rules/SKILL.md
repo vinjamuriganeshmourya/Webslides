@@ -1860,3 +1860,16 @@ asks for it on that table; "it carries meaning" is not enough on its own (this n
 
 Why: user, 2026-11-06, Load Balancing & CDN slide 62: the `s6-public-subnet-2` row was highlighted as "the one new
 resource" and the user removed it.
+
+## 61. The Next Session slide names the next theory session, never a practical
+
+**Hard rule, every deck.** The `S-NEXT` frame (and `meta.next`) names the next session in the course order that is
+not a practical. A hands-on or lab session ("Practical: ...", "Hands-On ...", "Securing and Auditing an S3 Bucket")
+is never the name there, even when the practical has been split into its own deck and plays right after this one.
+Take the name from the course order (`Outputdecks/<course>/course.json`, or the user); when the next theory
+session's name is not known, ask rather than fall back to the practical.
+
+Why: user (review by Pallavi), 2026-11-20, Security Practices & Compliance
+(`Outputdecks/cloudcomputing/security_practices_and_compliance`) slide 51: after the Session-5-style split the
+Next Session frame named the S3 practical; corrected to "Cloud-Native Application Design" with "don't add practical
+names as next session names".

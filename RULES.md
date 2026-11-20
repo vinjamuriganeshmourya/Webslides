@@ -101,6 +101,7 @@ shipped with that exact mistake.
 | 58 | People: no duplicate renders on a slide, adult for adult roles, users are a boy/person with a laptop, people face the main visual, acting characters from Character Lab in realistic scenes |
 | 59 | No grid/map-line backgrounds behind figures, no spinning charts; motion of real objects is physical (turning clock hands, damped balance) |
 | 60 | No highlighted table rows or cells unless the user asks for that table (narrows R8.3) |
+| 61 | The Next Session slide (`S-NEXT`, `meta.next`) names the next theory session, never a practical or lab session; ask if unknown |
 
 ## Process rules
 
