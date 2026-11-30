@@ -133,6 +133,8 @@ export type TableFigure = {
    *  small bordered tile did not read at presentation distance) */
   bigIcons?: boolean
   size?: number
+  /** tighter rows (py-2): a long table, e.g. eight stages, that would otherwise run under the player bar (Session 22, 2026-11-24) */
+  compact?: boolean
 }
 export type Figure = DiagramSpec | ImageFigure | KitFigure | CustomFigure | TableFigure
 
@@ -148,15 +150,15 @@ export type Slide = Base &
     | { layout: 'agenda' }
     | { layout: 'breaker'; index: number; lab?: boolean; kicker?: string; title?: string }
     /** points on the left, a figure on the right (the deck's main slide) */
-    | { layout: 'points'; kicker: string; title: string; lead?: string; points: Point[]; figure?: Figure; pointsW?: number; figH?: number; note?: { text: string; tone?: 'info' | 'warn'; bg?: 'blue' } }
+    | { layout: 'points'; kicker: string; title: string; lead?: string; points: Point[]; figure?: Figure; pointsW?: number; figH?: number; note?: { text: string; tone?: 'info' | 'warn'; bg?: 'blue' }; /** after the last press the lit point loops 1 → n, this many seconds each, and a custom figure gets the lit point's step as `litAt` to follow it (S19 review 2026-11-27) */ pointsLoop?: number }
     /** a description above a centred figure */
-    | { layout: 'lead'; kicker: string; title: string; lead?: string; leadW?: number; figure: Figure; figH?: number; figW?: number }
+    | { layout: 'lead'; kicker: string; title: string; lead?: string; leadW?: number; figure: Figure; figH?: number; figW?: number; /** as on points: after the build the lit step loops 1 → n, this many seconds each (the auto build steps at the same pace), passed to a custom figure as `litAt` */ pointsLoop?: number }
     /** a table, optionally under a lead */
     | { layout: 'table'; kicker: string; title: string; lead?: string; table: TableFigure; note?: { text: string; tone?: 'info' | 'warn' } }
     /** one enlarged screenshot with orange rings (R7.9); a ring with a fifth value 'band' is drawn as a soft orange
      *  highlight laid behind one line of text instead, for a line whose neighbours sit too close for a ring's stroke
      *  (Session 14 slide 46, 2026-11-18: the ring crossed the line above) */
-    | { layout: 'screenshot'; kicker: string; title: string; lead?: string; step?: { text: string; icon?: IconRef }; image: string; rings?: ([number, number, number, number] | [number, number, number, number, 'band'])[]; note?: { text: string; tone?: 'info' | 'warn' } }
+    | { layout: 'screenshot'; kicker: string; title: string; lead?: string; step?: { text: string; icon?: IconRef }; image: string; rings?: ([number, number, number, number] | [number, number, number, number, 'band'])[]; note?: { text: string; tone?: 'info' | 'warn'; bg?: 'blue' } }
     /** two pictures, the familiar scene and the concept (R3: no explaining text) */
     | { layout: 'analogy'; kicker: string; title: string; everyday: Figure; concept: Figure; h?: number }
     /** numbered or ticked steps, optionally beside a figure */

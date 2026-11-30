@@ -167,6 +167,22 @@ written here.
 >    - Reference: `Outputdecks/cloudcomputing/iam_fundamentals/custom/c2.tsx` (slides 37, 39, 43, 45 after the
 >      2026-11-16 round). Why: Session 13's first build shipped flat icons, cards touching their stage edges, diagonal
 >      connectors and static plain boxes, and its correction round (G1-G6) rebuilt 20 slides to fix them.
+>
+> 18. **People using a prop, and split frames keeping their padding** (user, 2026-11-24, Session 22 DevOps & CI/CD review,
+>    the second arrival after Session 21 slide 33; recorded with the user's yes):
+>    - A typist's laptop sits ON the desk top, hands on its keyboard in a typing pose (elbows bent, wrists low, fingers
+>      curled on the keys, a small tap loop). A hand that holds, opens or points at a plan, blueprint, card or phone is
+>      drawn IN FRONT of it. A worker placing something (a brick) visibly carries it in the hand, then places it.
+>    - The 2D rig cannot foreshorten: pose the person side-on / three-quarter to the desk so the forearms reach along
+>      the picture plane, and draw the forearms and hands over the prop (Session 21 slide 33 technique: a copy of the
+>      sprite plane masked to an elbow-to-hand capsule, rendered in front). Never hide a forearm behind a held prop.
+>      Reference: `Outputdecks/cloudcomputing/devops_and_ci_cd_fundamentals/custom/h.tsx` (`typistDesk`).
+>    - Verified on zoomed screenshots of each person at several loop phases, not only the held frame.
+>    - The split frames of one TR slide keep the same `pointsW`, so the figure box, and the figure's padding, stay the
+>      same size across the frames.
+>    - Why: Session 22's first build shipped a developer with his laptop under the table and hands off the keys (slides
+>      8, 29), an architect's and a planner's hands behind the blueprint, bricks appearing without a hand (slide 18), and
+>      slide 49 at a wider points column than slide 48, which left its figure with no padding.
 
 ---
 

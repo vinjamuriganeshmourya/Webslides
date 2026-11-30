@@ -1,0 +1,747 @@
+Session 19 : Building with Containers
+
+
+RECAP: Session 18 : Cloud-Native Application Design
+       1. Cloud-Native Principles: Designing for elasticity, failure & change
+       2. The Twelve-Factor App: Config & backing services; processes & disposability; logs
+       as event streams
+       3. Monolith vs Microservices: Trade-offs; service boundaries; inter-service
+       communication
+       4. Statelessness: Stateless vs stateful workloads; externalizing state
+       5. Scalability & Resilience Patterns: Horizontal scaling, caching & queues; retries,
+       timeouts, circuit breakers & graceful degradation
+
+Agenda for Today's Session
+       1. Writing a Dockerfile: Base images; core instructions; the build context
+       2. Layers & Caching: Layer creation & reuse; instruction ordering for cache efficiency
+       3. Image Optimization: Minimal base images; multi-stage builds; image size & attack
+       surface
+       4. Container Configuration: Environment variables, volumes & port mapping; secrets
+       handling
+       5. Multi-Container Apps & Registries: Compose: services, networks & dependencies;
+       push & pull; tagging strategy & immutable tags
+
+
+
+--------------------------------------- SECTION 1: 1. Writing a Dockerfile: Base images;
+core instructions; the build context ---------------------------------------
+
+Slide 1: Dockerfile Fundamentals and Its Parts
+Heading: Dockerfile Fundamentals
+
+Subheading: Writing Images As Code
+
+Content:
+
+A Dockerfile is a plain-text script that Docker reads top to bottom to build an image
+automatically, instead of configuring a container by hand each time.
+
+●​ Base image: the starting layer every Dockerfile selects first
+●​ Core instructions: FROM, WORKDIR, COPY, RUN, EXPOSE, CMD build the image
+●​ Build context: the files and folders sent to the Docker daemon
+
+Visual Guidance: Flow diagram: Dockerfile file arrow docker build arrow image, labelling
+the three parts base image, instructions, build context.
+Speaker Notes: "Frame the Dockerfile as a recipe the daemon follows exactly once, every
+time. Mention that each of the three parts gets its own slide next. Interview hook: a
+Dockerfile makes builds reproducible across machines."
+
+
+
+Slide 2: Choosing the Right Base Image
+Heading: Choosing Base Images
+
+Subheading: Starting Point Matters
+
+Content:
+
+A base image is the starting layer every instruction builds on — it fixes the operating
+system, runtime and tools already present before any custom code is added.
+
+●​   Full distro images (ubuntu, debian): larger, many pre-installed utilities
+●​   Slim/alpine variants: smaller footprint, minimal shell and libraries
+●​   Official language images (python, node): runtime pre-installed, versioned tags
+●​   scratch: an empty base, commonly used for fully static binaries or applications that
+     include all required dependencies
+
+Analogy: Picking a base image is like choosing a house for your needs: a fully furnished
+house comes with many facilities, while a basic house has only essential facilities — just as a
+full distro image includes many pre-installed tools, while a slim or alpine image includes
+only the essentials.
+
+Visual Guidance: Four small image icons side by side labelled ubuntu, alpine, python:slim,
+scratch, with a size bar under each shrinking left to right.
+
+Speaker Notes: "Point out that the base image choice decides most of the final image's size
+and attack surface. Say the everyday version first: bigger base, more baggage. Exam hook:
+why slim or alpine images are often preferred for production, and where Alpine's musl libc
+can cause compatibility problems."
+
+
+
+Slide 3: The Core Dockerfile Instructions
+Heading: Core Dockerfile Instructions
+
+Subheading: Six Key Keywords
+
+Content:
+
+Beyond selecting a base image and copying files, a Dockerfile needs instructions that set the
+working directory, run build-time commands and declare what starts the container.
+
+Instruction                     Purpose                        Runs At
+FROM                          Selects the base image         Build (first layer)
+WORKDIR                       Sets working directory         Build and run
+                              inside image
+COPY                          Copies files from build        Build
+                              context in
+RUN                           Executes a command, bakes Build
+                              result into layer
+EXPOSE                        Documents the listening        Build (metadata only)
+                              port
+CMD                           Default command when           Container start
+                              container starts
+Visual Guidance: Table highlighted with a dividing line between build-time rows and the
+single run-time row (CMD).
+
+Speaker Notes: "Stress that, among these six, CMD is the only instruction that runs when
+the container starts, not when the image builds. Explain RUN bakes its output into a layer
+permanently. Exam hook: difference between RUN and CMD is a frequent interview
+question."
+
+
+
+Slide 4: Understanding the Build Context
+Heading: The Build Context
+
+Subheading: What Daemon Receives
+
+Content:
+
+Running a build sends the build context, the folder named at the end of the docker build
+command (usually . for the current folder), to the Docker builder, so every COPY instruction
+can only reach files inside it.
+
+●​   Context size: large folders slow every build, even unrelated changes
+●​   .dockerignore: excludes files like .git or node_modules from context
+●​   COPY path error: a file outside context cannot be copied in
+●​   Context root: set by the trailing dot in the build command
+
+Visual Guidance: Diagram: project folder arrow into Docker daemon box labelled build
+context, with .dockerignore filtering out greyed-out files.
+
+Speaker Notes: "Explain that an oversized context is a common cause of slow builds even
+when code barely changed. Point to .dockerignore as the direct fix. Exam hook: ask why a
+build fails to find a file placed outside its folder."
+--------------------------------------- SECTION 2: 2. Layers & Caching: Layer creation &
+reuse; instruction ordering for cache efficiency ---------------------------------------
+
+Slide 5: How Docker Decides Cache Reuse
+Heading: Caching Beyond Basics
+
+Subheading: What Changes Here
+
+Content:
+
+Every filesystem-changing instruction in a Dockerfile creates a read-only layer, and Docker
+can reuse a layer only when nothing it depends on has changed.
+
+●​ Layer creation: RUN, COPY and ADD each add a layer; ENV, EXPOSE and CMD add only
+   metadata
+●​ Layer sharing: layers are read-only, so images built from the same base reuse the same
+   stored layers
+●​ Layer count: Combining related commands into one RUN instruction can reduce the
+   number of layers and keep the image smaller.
+●​ Cache reuse: an unchanged layer is taken from the cache instead of being rebuilt
+
+Visual Guidance: Stack of labelled layers; green ticks on reused layers, a red break where
+cache stops and rebuilding starts below it.
+
+Speaker Notes: "Recall that each instruction builds on the layer before it. Ask: which
+instructions in the practical Dockerfile create layers? Interview hook: explain Docker's
+cache-hit condition precisely."
+
+
+
+Slide 6: Cache Key And The Invalidation Cascade
+Heading: Cache Key Mechanism
+
+Subheading: Checksum And Cascade
+
+Content:
+
+Docker computes a checksum for each instruction and the files it touches, comparing it
+against the checksum stored with the existing layer.
+
+●​ Matching checksum on both sides reuses the stored layer untouched
+●​ Any mismatch rebuilds that layer; a broad COPY . . changes whenever any file in the
+   context changes
+●​ When a layer changes, that layer and every layer after it must be rebuilt
+●​ Build output marks a reused layer as CACHED in the logs
+Visual Guidance: Flowchart: instruction -> checksum computed -> compare -> match
+(reuse) or mismatch (rebuild + cascade arrow downward).
+
+Speaker Notes: "Point out that the cascade, not the single layer, is what makes ordering
+matter — this is the mechanism behind the earlier FROM/COPY/EXPOSE example. Common
+interview question: why does changing line 2 of a Dockerfile rebuild line 3 even if line 3 is
+unchanged."
+
+
+
+Slide 7: Ordering Instructions For Cache Efficiency
+Heading: Ordering For Efficiency
+
+Subheading: Dependency Before Code
+
+Content:
+
+Because a cache miss cascades downward, the cascade should be triggered as late as
+possible: rarely-changing instructions go first, frequently-changing ones last.
+
+●​   Copy the dependency manifest file before the application source
+●​   Install dependencies in their own layer, which rarely invalidates
+●​   Copy application code last, since it changes on nearly every build
+●​   docker build --no-cache forces a full rebuild when needed
+
+Visual Guidance: Two-column before/after Dockerfile ordering, with a timer icon showing
+the slow path (code-first) versus the fast path (manifest-first).
+
+Speaker Notes: "Explain that this is exactly why manifest files are copied ahead of source
+code in real builds — dependency installs are the expensive step to protect from
+invalidation. Exam hook: ask what rebuilds if only the application file changes under this
+ordering."
+
+
+
+
+--------------------------------------- SECTION 3: 3. Image Optimization: Minimal base
+images; multi-stage builds; image size & attack surface
+---------------------------------------
+
+Slide 8: Why Optimize Container Images
+Heading: Why Optimize Images
+
+Subheading: Three Levers
+
+Content:
+An unoptimized image still ships unnecessary packages inside every layer, which slows
+every pull and expands what an attacker can target.
+
+●​ Minimal base images: start from the smallest OS that still runs the app
+●​ Multi-stage builds: separate the build toolchain from the shipped runtime
+●​ Trimmed attack surface: fewer packages means fewer exploitable vulnerabilities
+
+Visual Guidance: Three-icon row: minimal base, multi-stage build, shrinking shield for
+attack surface.
+
+Speaker Notes: "Frame image optimization as three separate levers, not one technique. Ask
+why a smaller image also means a smaller attack surface. Stress that this builds directly on
+container layering."
+
+
+
+Slide 9: Minimal Base Images Explained
+Heading: Minimal Base Images
+
+Subheading: Smaller OS Footprint
+
+Content:
+
+A minimal base image contains only the essential operating-system components, libraries
+and dependencies needed to run an application, instead of including unnecessary tools and
+packages
+
+●​   Full distributions bundle shells, editors and compilers unused at runtime
+●​   Alpine Linux uses musl libc and busybox for a far smaller footprint
+●​   Distroless images remove the shell and package manager entirely
+●​   Trade-off: Alpine's musl libc can break software built for glibc, and distroless images
+     cannot be debugged with a shell
+
+Analogy: Packing for a short trip requires only the clothes and items you need, not your
+entire wardrobe — just as a minimal base image contains only the essential components
+needed to run an application, without unnecessary tools and packages.
+
+Visual Guidance: Three stacked boxes shrinking in size: full OS, slim, alpine or distroless,
+each labelled with relative size.
+
+Speaker Notes: "Explain minimal base images using the kitchen picture, then name Alpine
+and distroless as the two common choices. Contrast slim variants as a middle ground
+between a full OS and distroless. Interview angle: why not always use distroless?"
+
+
+
+Slide 10: Multi-Stage Builds Mechanism
+Heading: Multi-Stage Builds
+Subheading: Build Then Ship
+
+Content:
+
+A single-stage Dockerfile that compiles and runs code ships the whole build toolchain inside
+the final image, even though runtime never uses it.
+
+   FROM node:24-alpine AS build
+   WORKDIR /app
+   COPY . .
+   RUN npm install && npm run build
+
+   FROM nginx:alpine
+   COPY --from=build /app/dist /usr/share/nginx/html
+●​ Lines 1-4 — Build stage installs dependencies and compiles the app with the full
+   toolchain.
+●​ Lines 6-7 — Final stage copies only the compiled output into a clean runtime image.
+●​ COPY --from=build copies only compiled output, never source or tools
+
+Visual Guidance: Two-box diagram: heavy Build Stage with an arrow labelled COPY --from
+into a light Final Stage.
+
+Speaker Notes: "Trace the two FROM lines: first builds, second ships. Emphasise only the
+last stage becomes the final image, so compilers never reach production."
+
+
+
+Slide 11: Comparing Base Image Footprints
+Heading: Size Vs Attack Surface
+
+Subheading: Base Image Compared
+
+Content:
+
+Smaller images generally have a smaller attack surface because they contain fewer packages
+and components that need patching and could be exploited.
+
+Base Image                    Size Tier                     Shell / Package Manager
+ubuntu:22.04 (full OS)        Large                         Full shell, apt included
+python:3.12-slim              Medium                        Minimal shell, apt present
+alpine:3.22                   Small (few MB)                busybox shell, apk included
+distroless                    Minimal                       No shell, no package
+                                                            manager
+Visual Guidance: Horizontal bar chart beside the table showing relative image sizes
+shrinking left to right.
+Speaker Notes: "Walk down the table noting size tier drops as the package manager and
+shell disappear. Point out distroless trades debugging convenience for the smallest attack
+surface. Interview hook: why can a shell not be used to debug a distroless container?"
+
+
+
+Slide 12: Optimization Shows Up In ECR
+Heading: Optimizing In Practice
+
+Subheading: Scanning And Scope
+
+Content:
+
+A registry such as Amazon ECR (Elastic Container Registry) can scan a pushed image for
+known vulnerabilities, and a smaller image surfaces far fewer findings to fix.
+
+●​ When turned on, ECR image scanning flags CVEs in installed packages
+●​ Multi-stage builds and minimal bases together cut both size and findings
+●​ Smaller images also pull faster across orchestration clusters
+
+Visual Guidance: Icon of an ECR scan report showing fewer vulnerability badges next to the
+minimal image column.
+
+Speaker Notes: "Name ECR scanning as where this choice shows up in the console, not just
+in theory. Tie smaller images to faster pulls and fewer CVE findings as the real payoff. Exam
+hook: why does reducing attack surface also reduce scan findings?"
+
+
+
+
+--------------------------------------- SECTION 4: 4. Container Configuration:
+Environment variables, volumes & port mapping; secrets handling
+---------------------------------------
+
+Slide 13: Container Configuration Overview
+Heading: Configuring Containers
+
+Subheading: Four Config Levers
+
+Content:
+
+A container image stays generic until runtime settings make it fit one environment,
+extending the twelve-factor idea of keeping config outside code.
+
+●​ Environment variables: inject settings at start-up without changing the image
+●​ Volumes: attach storage that outlives the container
+●​ Port mapping: expose a container's service to the host
+●​ Secrets handling: supply credentials without baking them into the image
+
+Visual Guidance: Diagram: one container box with four labelled arrows (env vars, volume,
+port, secret) feeding into it from outside.
+
+Speaker Notes: "State that these four levers turn one built image into many deployable
+instances. Point at each arrow while naming it. Ask: why must configuration live outside the
+image rather than inside it?"
+
+
+
+Slide 14: Setting Environment Variables
+Heading: Environment Variables
+
+Subheading: Runtime Config Injection
+
+Content:
+
+A container image can contain default settings, while environment variables injected at
+runtime allow the same image to behave differently in each environment.
+
+●​ ENV in a Dockerfile sets a default value inside the image
+●​ Application code reads the variable, for example via getenv
+●​ Missing variable falls back to a default string coded in the app
+
+Analogy: A mobile phone comes with default settings, but each user can change the
+language or brightness based on their preference — just as the same container image can
+use different environment variable values in different environments.
+
+Visual Guidance: Show the -e flag arrow pointing into the running container, with the
+Dockerfile's ENV default shown being overridden.
+
+Speaker Notes: "Explain that -e overrides any ENV default baked into the image. Mention
+getenv() as the code-side read. Ask how an app's displayed message can change without
+rebuilding the image."
+
+
+
+Slide 15: Volumes And Port Mapping
+Heading: Volumes & Ports
+
+Subheading: Storage And Networking
+
+Content:
+
+Container storage disappears when a container is removed, and its network stays isolated
+by default; volumes and port mapping are the two fixes for that.
+
+Volume Type                    Managed By                      Use Case
+Named volume                    Docker                Portable storage, decoupled
+                                                      from host path
+Bind mount                 Host filesystem            Direct host path, live-edit
+                                                      during development
+●​ -v volumeName:/container/path mounts a named volume into the container
+
+●​   -p hostPort:containerPort forwards host traffic to the container port
+●​   Omitting the host port picks a random free host port
+●​   EXPOSE only documents the intended listening port
+●​   -p is the instruction that actually publishes that port
+●​   Multiple containers can map different host ports to one image
+
+Visual Guidance: Diagram: host machine with two port arrows into two separate
+containers; alongside, a named-volume box versus a host-bind-path box.
+
+Speaker Notes: "Walk through the -p 8080:5000 syntax on screen and contrast it with a
+bind mount's host path. Ask the difference between EXPOSE and -p, a common interview
+question."
+
+
+
+Slide 16: Handling Secrets Safely
+Heading: Secrets Handling
+
+Subheading: Beyond Env Variables
+
+Content:
+
+Environment variables are visible through docker inspect and process listings, so a
+password or API key placed there stays exposed to anyone with container access.
+
+●​   Never hardcode secrets in a Dockerfile
+●​   A hardcoded secret persists permanently in the image layers
+●​   Mounted secret files keep credentials out of environment and image history
+●​   Managed secret stores, such as AWS Secrets Manager, inject values at runtime
+●​   Secrets rotate independently of the image, with no rebuild needed
+
+Visual Guidance: Diagram: a crossed-out env-var box for passwords, with an arrow instead
+from a secret-store icon feeding the container at runtime.
+
+Speaker Notes: "Point out that docker inspect can reveal environment variables, which is
+why secrets need a different path. Name AWS Secrets Manager as the concrete service. Ask
+why ENV is unsafe for credentials despite being fine for config."
+--------------------------------------- SECTION 5: 5. Multi-Container Apps & Registries:
+Compose: services, networks & dependencies; push & pull; tagging strategy &
+immutable tags ---------------------------------------
+
+Slide 18: Beyond Single Containers
+Heading: Beyond Single Containers
+
+Subheading: Compose And Registries
+
+Content:
+
+A real application rarely runs as one container; a web service, a database and a cache must
+start together and reach each other. Sharing a built image across machines then needs a
+third piece: a registry workflow.
+
+●​ Docker Compose: one file defining several linked services
+●​ Push and pull: moving an image to and from a registry
+●​ Tagging strategy: naming versions so the right build is found
+
+Visual Guidance: Three-box map: Compose file with two linked boxes (web, db); an arrow
+from a laptop to a registry cloud labelled push/pull; a tag label 'v1' locked with a padlock
+icon.
+
+Speaker Notes: "Frame this as the natural next step after single-container Docker: real apps
+need several containers coordinated, and images need a cloud home. Ask: why can't one
+Dockerfile alone run a web app plus its database?"
+
+
+
+Slide 19: Docker Compose Explained
+Heading: Docker Compose Explained
+
+Subheading: One File Many Services
+
+Content:
+
+Starting a web container and a database container with separate docker run commands is
+error-prone. Docker Compose, a tool that describes multiple containers as services in one
+YAML file, starts the whole application together.
+
+●​   Each service names an image or a build context
+●​   compose.yaml is the default filename Compose reads
+●​   docker compose up -d starts all services in the background.
+●​   docker compose down stops and removes the whole group
+Analogy: A school timetable coordinates different classes and teachers to run together
+smoothly — just as Docker Compose manages multiple services from one file.
+
+Visual Guidance: Single YAML file icon branching into two labelled boxes: web and db, both
+inside one dashed outline marked 'application'.
+
+Speaker Notes: "Say Compose replaces several manual docker run commands with one
+declarative file. Point to the services key as the anchor every learner should look for first.
+Interview angle: ask why Compose matters for local multi-service development."
+
+
+
+Slide 20: Networks And Dependencies
+Heading: Networks And Deps
+
+Subheading: Service Communication
+
+Content:
+
+Services in one Compose file need to find each other without hardcoded addresses, and
+some must wait for another to be ready first.
+
+●​   Default network: Compose joins all services to one shared network
+●​   Service name as hostname: web reaches db at db:5432
+●​   depends_on: sets start order; service_healthy waits for readiness
+●​   Custom networks: isolate a group of services from the rest
+
+Visual Guidance: Two boxes, web and db, inside a dashed oval labelled 'default network';
+an arrow from web to db labelled 'db:5432'; a small ordering arrow marked depends_on.
+
+Speaker Notes: "Explain that the service name itself works as a DNS hostname inside the
+shared network, so no IP address is ever hardcoded. Mention depends_on only orders
+container start, not application readiness, as a common interview trap."
+
+
+
+Slide 21: Compose File Traced
+Heading: Compose File Traced
+
+Subheading: Two Linked Services
+
+Content:
+
+A two-service file shows how the web application and its database are declared and wired
+together in practice.
+
+     services:
+       web:
+         build: .
+         ports:
+           - "80:5000"
+         depends_on:
+           - db
+       db:
+         image: postgres:16
+         environment:
+           - POSTGRES_PASSWORD=${DB_PASSWORD}
+●​ Lines 2-7 — web is built from the local Dockerfile and waits for db to start first.
+●​ Lines 8-11 — db runs the official postgres:16 image, with its password read from the
+   DB_PASSWORD variable instead of being written in the file.
+
+Visual Guidance: Highlight the depends_on line with an arrow pointing to the db block
+below it.
+
+Speaker Notes: "Walk through build versus image: web is built locally, db pulls a ready
+image. Point out port 80 on the host mapping to the container's 5000, same pattern as a
+single-container run."
+
+
+
+Slide 22: Push And Pull Flow
+Heading: Push And Pull Flow
+
+Subheading: Publishing An Image
+
+Content:
+
+A locally built image stays on one machine until it is tagged for a registry address and
+pushed; another machine then pulls the identical bytes back down.
+
+●​   Login: authenticate to the registry before pushing (ECR login tokens last 12 hours)
+●​   Tag: rename the image as registry-address/repository:tag
+●​   Push: uploads only the image layers the registry lacks
+●​   Pull: downloads only the layers missing from the local cache
+
+Visual Guidance: Flow diagram: build machine box with image, arrow labelled tag+push
+into a registry cloud, second arrow labelled pull into a deploy machine box.
+
+Speaker Notes: "Emphasise the layer-by-layer transfer: only changed layers move, which is
+why repeated pushes of a similar image are fast. Mention a cloud registry such as Amazon
+ECR as where this exact flow happens."
+
+
+
+Slide 23: Why Tags Must Lock
+Heading: Why Tags Must Lock
+
+Subheading: Registry-Level Immutability
+Content:
+
+A mutable tag can silently start pointing at a different image after a later push, so
+redeploying the same tag months later may run an unexpected build. Registries let an owner
+lock a tag against this.
+
+●​   Tag immutability setting: repository refuses to re-push an existing tag
+●​   Digest pinning: a deployment refers to the sha256 digest directly
+●​   Reproducibility: a locked tag always resolves to one exact image
+●​   Rollback safety: an immutable tag always redeploys the exact same image
+
+Visual Guidance: Padlock icon over a tag label 'v1'; a crossed-out arrow showing a rejected
+second push attempt to the same tag.
+
+Speaker Notes: "Explain this goes beyond naming a tag: the registry itself can enforce that a
+tag never changes once pushed. A common interview question is why production pipelines
+pin a digest instead of trusting a tag alone."
+
+
+
+Slide 24: Tag Strategy Compared
+Heading: Tag Strategy Compared
+
+Subheading: Choosing A Scheme
+
+Content:
+
+Different tagging choices trade convenience for certainty about exactly which image gets
+run.
+
+Strategy                     Mutability                        Best Use
+latest                       Moves with every push             Local development only
+Semantic version (v1.2.0)    Stable by convention              Release tracking
+Immutable tag or digest      Locked by the registry            Production deployment
+Visual Guidance: Keep the table as the slide's only visual focus; no extra diagram needed.
+
+Speaker Notes: "Walk left to right: latest is fine for a laptop, but production always moves
+to a locked tag or a digest. Point out that the three rows map directly onto the deployment
+and rollback decisions made earlier."
+--------------------------------------- PRACTICAL HANDS-ON: Containerizing and
+Publishing an App with Amazon ECR ---------------------------------------
+
+Slide 26: What Gets Built And Why
+Heading: Build To Deploy
+
+Subheading: Two-Instance Workflow
+
+Content:
+
+A small Flask app is containerized on one EC2 instance, pushed to Amazon ECR (Elastic
+Container Registry), then run unchanged on a second EC2 instance.
+
+Needed before starting: an AWS account, VS Code with the Remote-SSH extension, and basic
+Docker commands from the earlier container session.
+
+
+
+Slide 27: Connecting VS Code And Building The Image
+Heading: Connect And Build
+
+Subheading: SSH To First Push
+
+Content:
+
+       1. Launch an x86 build EC2 instance and connect over SSH.
+       2. Install Docker on the build instance and verify it from VS Code.
+       3. Write a small Flask app reading its message from an environment variable.
+       4. Write a Dockerfile and build the image, observing layer caching on rebuild.
+       5. Run the image locally on the build instance and test it with curl.
+       6. Create an immutable-tag ECR repository, attach a push role, log in to ECR, and
+       push the image tagged v1.
+                      VS Code command palette with Remote-SSH commands listed
+
+
+
+
+                        SSH config file with host, hostname, identity file and user
+
+
+
+
+Slide 28: Files And Local Build Verified
+Heading: Files And Local Test
+
+Subheading: Project Then Container
+
+Content:
+VS Code Explorer showing app.py, Dockerfile and requirements.txt on the EC2 instance
+           Terminal showing docker ps output and a curl response from the running container
+
+
+
+
+Slide 29: Image Confirmed In ECR
+Heading: Image In Registry
+
+Subheading: Tag v1 Pushed
+
+Content:
+
+
+
+
+                  ECR console showing the l8-cloud-app repository with image tag v1
+
+
+
+
+Slide 30: Deploying And Expected Result
+Heading: Pull Run Verify
+
+Subheading: Final Browser Check
+
+Content:
+
+       7. Launch a second EC2 instance with an ECR-pull role, port 80 open, and Docker
+       installed.
+       8. Log in to ECR and pull the v1 image.
+       9. Run the pulled image mapped to port 80 and verify it with curl.
+       10. Open the public IP in a browser to confirm the deployed page.
+       11. Clean up: remove the container, terminate both instances, and delete the ECR
+       repository, IAM roles and security groups.
+
+
+
+
+                  Browser showing the deployed application page with its message
+
+Key idea: ECR stores the image and EC2 runs it. The same packaged image is what CI/CD
+pipelines and Kubernetes consume next, and only the configuration changed between the
+two runs.
+
+
+
+Key Takeaways
+       1. Writing a Dockerfile: Base images; core instructions; the build context
+       2. Layers & Caching: Layer creation & reuse; instruction ordering for cache efficiency
+       3. Image Optimization: Minimal base images; multi-stage builds; image size & attack
+       surface
+       4. Container Configuration: Environment variables, volumes & port mapping; secrets
+       handling
+       5. Multi-Container Apps & Registries: Compose: services, networks & dependencies;
+       push & pull; tagging strategy & immutable tags
+Upcoming Session : Kubernetes Fundamentals
+
+                         Thank You | All the Best
+

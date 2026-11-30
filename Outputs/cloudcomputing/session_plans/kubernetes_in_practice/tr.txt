@@ -1,0 +1,634 @@
+Session 21 : Kubernetes in Practice
+
+
+RECAP: Session 20 : Kubernetes Fundamentals
+       1. Need for Orchestration: Limits of manual container management at scale
+       2. Kubernetes Architecture: Control plane: API server, scheduler, controller manager
+       & etcd; nodes: kubelet, runtime & kube-proxy
+       3. Pods: The smallest deployable unit; multi-container pods; pod lifecycle & restart
+       policy
+       4. Deployments & ReplicaSets: Declarative desired state; replica management; self-
+       healing
+       5. Services: ClusterIP, NodePort & LoadBalancer; service discovery & stable
+       networking
+
+Agenda for Today's Session
+       1. Configuration & Secrets: ConfigMaps & Secrets; injecting configuration into pods
+       2. Ingress & Namespaces: Ingress controllers & routing rules; namespaces; resource
+       requests, limits & quotas
+       3. Health & Self-Healing: Liveness, readiness & startup probes
+       4. Rolling Updates & Rollback: Update strategy; surge & unavailability settings;
+       rollback of a bad release
+       5. Managed Kubernetes: EKS, AKS & GKE; provider-managed components; self-
+       managed vs managed trade-offs
+
+
+
+--------------------------------------- SECTION 1: 1. Configuration & Secrets: ConfigMaps
+& Secrets; injecting configuration into pods ---------------------------------------
+
+Slide 1: ConfigMaps and Secrets: Externalizing Configuration
+Heading: Externalizing Config
+
+Subheading: ConfigMaps And Secrets
+
+Content:
+
+Container images stay fixed, but applications often need different settings per environment,
+like a database address. Kubernetes stores such values outside the image in two objects:
+ConfigMap for plain settings, Secret for sensitive data.
+
+●​ ConfigMap holds key-value pairs: log level, API URL
+●​ Secret holds sensitive data: passwords, tokens, certificates
+●​ Both created from literals, files or YAML manifests
+●​ Pods reference them by name, not hardcoded values
+
+Analogy: A college prints one common question paper for every centre, but each centre
+pastes a slip with its room number — just as a ConfigMap attaches environment settings
+without changing the image.
+
+Visual Guidance: Diagram: container image box plus separate ConfigMap and Secret boxes,
+arrows feeding into a Pod box.
+
+Speaker Notes: "Compare the image to the exam paper and the ConfigMap or Secret to the
+centre's slip. Secrets specifically protect credentials, unlike plain ConfigMaps. Ask why
+hardcoding a password in the image is risky."
+
+
+
+Slide 2: ConfigMap vs Secret: Storage and Encoding
+Heading: ConfigMap Vs Secret
+
+Subheading: Storage And Encoding
+
+Content:
+
+Both share a key-value structure, but Kubernetes stores and protects their contents
+differently once saved to the cluster.
+
+Aspect                         ConfigMap                       Secret
+Data sensitivity               Plain text values               Confidential: passwords,
+                                                               tokens
+Encoding in etcd              Stored as-is                     Base64-encoded, not
+                                                               encrypted
+Typical use                   Log  level, URLs, flags          DB credentials, TLS certs
+Object size limit             1 MiB                            1 MiB
+●​ Secrets are encrypted at rest only if etcd encryption is enabled
+●​ Secrets stay hidden from plain kubectl describe output
+●​ ConfigMaps stay unencrypted by design since data is non-sensitive
+
+Visual Guidance: Two-column icon strip beside the table: an open padlock for ConfigMap, a
+a padlock with a 'base64, not encrypted' label for Secret.
+
+Speaker Notes: "Point to the encoding row: base64 is encoding, not encryption — a
+common interview trap. Mention enabling etcd encryption at rest for genuine protection.
+Ask why base64 alone does not secure a Secret."
+
+
+
+Slide 3: Injecting Configuration via Env Vars and Volumes
+Heading: Injecting Into Pods
+Subheading: Env Vars Vs Volumes
+
+Content:
+
+Pods consume ConfigMap and Secret data in two ways, chosen by how the application reads
+its settings and whether updates must apply without a restart.
+
+●​   envFrom or valueFrom injects keys as environment variables
+●​   Volume mount exposes each key as a file in a directory
+●​   Env vars are fixed at container start, frozen until restart
+●​   Volume-mounted files sync automatically when the source object changes
+
+Visual Guidance: Split diagram: left arrow ConfigMap/Secret into env var list inside a
+container; right arrow into a mounted directory of files.
+
+Speaker Notes: "Point out that environment variables need a pod restart to pick up a
+change, but mounted files update live through kubelet sync. Ask how a hot-reloading
+application should consume a ConfigMap."
+
+
+
+Slide 4: Configuration Secrets on Amazon EKS
+Heading: Config In EKS
+
+Subheading: Secrets Manager Bridge
+
+Content:
+
+On Amazon EKS, the AWS Secrets Store CSI Driver can mount secrets held directly in AWS
+Secrets Manager or Parameter Store as pod volumes, avoiding a second copy in the cluster.
+
+●​ Centralizes rotation and audit logging outside the Kubernetes cluster
+●​ The SecretProviderClass is namespace-scoped, usable only by pods in that namespace
+●​ Mounted secrets refresh on a poll interval when rotation is enabled, so no pod restart is
+   needed
+
+With configuration externalized safely, the next concern is routing outside traffic into the
+cluster and organising workloads into namespaces.
+
+Visual Guidance: Flow diagram: AWS Secrets Manager icon arrow to CSI Driver icon arrow
+to mounted volume inside a Pod box.
+
+Speaker Notes: "Point to the AWS Secrets Manager console as the real source of truth the
+CSI driver pulls from. Mention this avoids storing sensitive data twice. Ask how this driver
+differs from a plain Kubernetes Secret."
+--------------------------------------- SECTION 2: 2. Ingress & Namespaces: Ingress
+controllers & routing rules; namespaces; resource requests, limits & quotas
+---------------------------------------
+
+Slide 5: Multi-Service Cluster Controls Overview
+Heading: Cluster Control Tools
+
+Subheading: Routing And Isolation
+
+Content:
+
+Running many services in one cluster raises three questions: how traffic reaches the right
+service, how teams share the cluster safely, and how much compute each pod may use.
+
+●​ Ingress: single entry point routing external traffic by host or path
+●​ Namespaces: virtual partitions separating teams, environments or projects
+●​ Resource requests, limits & quotas: governing how much compute each pod and
+   namespace consumes
+
+Visual Guidance: Three icons in a row: funnel (Ingress), fenced partitions (Namespaces),
+gauge (Requests/Limits), each labelled.
+
+Speaker Notes: "Frame the section as three practical controls needed once a cluster runs
+many services. Mention that the AWS Load Balancer Controller handles Ingress on EKS, and
+the EKS console's Resources tab lists Namespaces. Interview angle: distinguish routing from
+resource governance."
+
+
+
+Slide 6: Why Ingress Exists For Routing
+Heading: Why Ingress Exists
+
+Subheading: Single Traffic Entry
+
+Content:
+
+Each LoadBalancer-type Service needs its own external balancer, costly once a cluster hosts
+many services. Ingress is an API object defining HTTP(S) routing rules so one entry point
+reaches many services.
+
+●​ Rules match requests by hostname, path, or both
+●​ Reduces per-service cloud balancer cost at scale
+●​ Needs a controller running to take effect
+Analogy: An office receptionist directs each visitor to the right floor by name — just as
+Ingress routes each request to the right service by hostname or path.
+
+Visual Guidance: Diagram: external traffic arrow into one Ingress box, splitting via rules
+into three Service boxes behind it.
+
+Speaker Notes: "AWS EKS uses the AWS Load Balancer Controller to turn an Ingress object
+into an Application Load Balancer. LoadBalancer services create one balancer each; Ingress
+consolidates routing into one. Exam hook: Ingress alone does nothing without a controller."
+
+
+
+Slide 7: Ingress Controller Routing Mechanics
+Heading: Ingress Controller Mechanics
+
+Subheading: Host And Path Rules
+
+Content:
+
+An Ingress object alone defines no behaviour; an Ingress controller, which runs inside the
+cluster, reads these objects and configures real routing.
+
+●​ Ingress controller: AWS Load Balancer Controller, HAProxy, Traefik or another
+   implementation of the rules
+●​ Host-based routing: separate domains, e.g. shop.example.com, api.example.com, to
+   different services
+●​ Path-based routing: one domain, with /orders and /cart sent to different services
+●​ TLS termination: controller can decrypt HTTPS before forwarding to pods
+●​ On EKS, AWS Load Balancer Controller provisions an Application Load Balancer per
+   Ingress
+
+Visual Guidance: Flow diagram: client request to Ingress controller pod to routing table
+(host/path rules) to matched Service to Pod.
+
+Speaker Notes: "Explain the controller watches the API server for Ingress objects and
+updates its proxy configuration live. Point to the EKS console's Load Balancers page showing
+the ALB created from an Ingress. Mention Gateway API as the newer successor, and that the
+community Ingress NGINX project was retired in March 2026. Interview hook: Ingress needs
+a controller installed — the object alone does nothing."
+
+
+
+Slide 8: Kubernetes Namespaces As Partitions
+Heading: Kubernetes Namespaces
+
+Subheading: Cluster Virtual Partitions
+
+Content:
+A cluster shared by many teams risks name clashes. A namespace is a virtual partition inside
+one cluster, scoping object names so same-named resources coexist safely.
+
+●​   Distinct from Linux kernel namespaces — groups objects, not processes
+●​   Default namespaces include default, kube-system and kube-public
+●​   Most API objects, like Pods and Services, live inside a namespace
+●​   Nodes and persistent volumes stay cluster-scoped, outside any namespace
+
+Analogy: A school campus splits students into separate classrooms in one building, each
+keeping its own attendance register — just as a namespace keeps names private within its
+own slice of one cluster.
+
+Visual Guidance: Cluster boundary box containing three labelled sub-boxes: dev, staging,
+prod namespaces, each with its own pods and services.
+
+Speaker Notes: "This differs from Linux process namespaces — a cluster-level grouping,
+not process isolation. Point to the EKS console's Namespaces list. Exam hook: a Pod name
+must be unique only within its namespace."
+
+
+
+Slide 9: Namespace Use Cases And Isolation
+Heading: Namespace Use Cases
+
+Subheading: Isolation In Practice
+
+Content:
+
+Namespaces let one cluster serve several environments or teams without separate clusters,
+because access and quotas can be scoped per namespace rather than per cluster.
+
+●​ Team separation: each team manages its own namespace, avoiding name conflicts
+●​ DNS-based discovery: name.namespace.svc.cluster.local reaches a service in another
+   namespace
+●​ Resource quotas apply per namespace, capping total compute for that group
+
+Visual Guidance: Two namespace boxes (dev, prod) each with pods; dashed arrow between
+them labelled with the cross-namespace DNS name.
+
+Speaker Notes: "Namespaces are a logical boundary for names and quotas, not
+automatically a security wall. Point to the EKS console dropdown that filters resources by
+namespace. Interview hook: cross-namespace calls need the namespace in the name
+(name.namespace); same-namespace calls do not."
+
+
+
+Slide 10: Pod Resource Requests And Limits
+Heading: Requests And Limits
+Subheading: Per-Pod Compute Bounds
+
+Content:
+
+Without a bound, one pod can starve others on shared CPU and memory. A request
+guarantees compute at scheduling; a limit sets the ceiling it may never exceed.
+
+●​   Scheduler places a pod only where requested capacity is free
+●​   CPU limit exceeded: pod is throttled, not killed
+●​   Memory limit exceeded: container is OOMKilled, then restarted per its restart policy
+●​   Units: CPU in millicores (500m), memory in mebibytes (256Mi)
+
+Analogy: A hostel mess guarantees every student one full plate, but no one can take more
+than two plates. In the same way, a request guarantees a pod its minimum compute, and a
+limit caps the maximum it can use.
+
+Visual Guidance: Bar showing node capacity; two pods stacked with request (guaranteed)
+portion shaded dark and limit (ceiling) portion shaded light.
+
+Speaker Notes: "This builds on cgroups from container fundamentals, enforcing requests
+and limits at the node. The EKS console shows usage against these values under Pod details.
+Exam hook: CPU throttles under a limit; memory is killed."
+
+
+
+Slide 11: Namespace Resource Quota Enforcement
+Heading: Namespace Resource Quotas
+
+Subheading: Capping Namespace Totals
+
+Content:
+
+Individual pod limits do not stop a namespace from launching unlimited pods. A
+ResourceQuota object caps the total CPU, memory, and object count a namespace may
+consume across all its pods.
+
+Control                        Scope                        Effect
+Request                        Single pod                   Guaranteed minimum for
+                                                            scheduling
+Limit                         Single pod                    Hard ceiling; throttle or kill
+ResourceQuota                 Whole namespace               Caps total CPU, memory,
+                                                            object count
+Ingress decides who can reach the cluster, namespaces decide who shares it, and quotas
+decide how much each group may use — together they keep a multi-service cluster
+reachable and fair.
+
+Visual Guidance: Table showing three resource controls side by side: Request, Limit,
+ResourceQuota, each with scope and effect columns.
+Speaker Notes: "Point to the EKS console's ResourceQuotas view under a selected
+namespace, showing used versus hard caps. Interview hook: a ResourceQuota can require
+every pod to declare requests and limits, rejecting ones that do not."
+
+
+
+
+--------------------------------------- SECTION 3: 3. Health & Self-Healing: Liveness,
+readiness & startup probes ---------------------------------------
+
+Slide 12: Why Health Probes Exist
+Heading: Why Probes Exist
+
+Subheading: Self-Healing Blind Spot
+
+Content:
+
+Self-healing restarts a container only when its process actually exits; a container that hangs
+but keeps running looks healthy to that check. Probes let the kubelet test real application
+health instead.
+
+●​ Liveness probe: detects a hung container, triggers a restart
+●​ Readiness probe: detects a not-yet-ready pod, holds traffic back
+●​ Startup probe: delays the other two for slow-starting applications
+
+Analogy:A frozen phone screen still looks switched on until you tap it, just as a hung
+container still looks running until a probe checks if it actually responds.
+
+Visual Guidance: Three-column graphic: Startup, Liveness, Readiness icons on a timeline
+showing which probe gates which.
+
+Speaker Notes: "Point out that the crash-only restart from the earlier restart-policy slide
+cannot see a hung application. Explain each probe answers a different health question.
+Interview hook: ask why a hung process escapes a crash-only restart."
+
+
+
+Slide 13: Probe Mechanisms and Thresholds
+Heading: Probe Mechanisms
+
+Subheading: How Checks Run
+
+Content:
+
+Each probe runs on a schedule set in the pod manifest and takes one of several forms, the
+three most common shown here, with shared threshold fields deciding when a result counts
+as failure.
+Probe Mechanism               How It Checks                   Manifest Field
+HTTP GET                      kubelet calls a URL path,       httpGet
+                              200-399 is healthy
+TCP socket                    kubelet attempts a socket       tcpSocket
+                              connection
+Exec command                  kubelet runs a command          exec
+                              inside the container
+●​ periodSeconds: how often the kubelet repeats the check
+●​ failureThreshold: consecutive failures before an action triggers
+●​ initialDelaySeconds: wait before the very first check runs
+
+Visual Guidance: Pod manifest snippet on screen with httpGet, periodSeconds and
+failureThreshold fields highlighted.
+
+Speaker Notes: "Point to a kubectl get pod -o yaml output, naming these same fields.
+Mention that the workload view in EKS, AKS or GKE surfaces probe failures as pod events.
+Exam hook: name a probe mechanism and its matching manifest field."
+
+
+
+Slide 14: Tracing a Liveness Failure
+Heading: Liveness In Action
+
+Subheading: Restart Trace
+
+Content:
+
+A worked timeline on one pod shows the threshold being crossed and the consequence it
+triggers, while a separate readiness check runs on the same pod independently.
+
+●​ t=0s: container starts on port 8080, startup probe gates the other two
+●​ t=10s, 20s, 30s: liveness probe at http://pod-ip:8080/healthz times out thrice,
+   periodSeconds=10
+●​ failureThreshold=3 reached: kubelet kills and restarts only this container
+●​ Readiness probe fails separately: pod removed from Service endpoints, no restart
+●​ Container restarts, passes checks, pod rejoins Service endpoints
+
+The readiness gate seen here is what a rolling update relies on to avoid downtime: a new
+pod receives traffic only once it is ready.
+
+Visual Guidance: Horizontal timeline from t=0s to t=40s marking each probe check, the
+restart event, and the endpoint removal and rejoin.
+
+Speaker Notes: "Walk the timeline, stressing liveness restarts only the container while
+readiness only pulls the pod from traffic. Point to kubectl describe pod events showing
+Unhealthy and Killing entries. Interview hook: ask why a failing readiness probe never
+causes a restart."
+--------------------------------------- SECTION 4: 4. Rolling Updates & Rollback: Update
+strategy; surge & unavailability settings; rollback of a bad release
+---------------------------------------
+
+Slide 15: Rolling Update Strategy
+Heading: Rolling Updates
+
+Subheading: Recreate Vs RollingUpdate
+
+Content:
+
+Deploying a new image to every pod at once takes the application offline until new pods
+start. A Deployment's spec chooses between two strategies, RollingUpdate (default) and
+Recreate, to control that switch.
+
+●​   Recreate: terminates all old pods before starting new ones
+●​   RollingUpdate: new pods added while old pods removed gradually
+●​   Rollout progress visible on the Deployment's EKS console page
+●​   RollingUpdate keeps the service reachable throughout the rollout
+
+Analogy: A highway repaving crew closes one lane at a time and reroutes traffic rather than
+shutting the whole road — just as a rolling update replaces pods lane by lane while the
+service stays reachable.
+
+Visual Guidance: Traffic-split bar chart: old-version bar shrinking to zero while new-
+version bar grows to full, same style reused for other deployment strategies.
+
+Speaker Notes: "Explain that Recreate causes a visible outage while RollingUpdate does
+not, and point to the strategy type field in a Deployment manifest. Exam angle: why
+RollingUpdate is the default for stateless web services."
+
+
+
+Slide 16: Surge And Unavailability
+Heading: Surge Unavailable Settings
+
+Subheading: Controlling Rollout Pace
+
+Content:
+
+RollingUpdate exposes two fields that pace the replacement: maxSurge, extra pods allowed
+above the desired count, and maxUnavailable, pods allowed to be down at once.
+
+Setting                         Meaning                      6 replicas, 25% example
+maxSurge                      Extra pods allowed above     2 extra pods (rounds up)
+                              desired count
+maxUnavailable                Pods allowed unavailable at 1 pod down (rounds down)
+                              once
+Visual Guidance: Show 6 pod icons; 2 extra green pods appearing briefly (8 total
+momentarily) while 1 old blue pod is taken down at a time.
+
+Speaker Notes: "Walk through the table: with 6 replicas and 25 percent, surge rounds up to
+2 extra pods and unavailable rounds down to 1. Ask why Kubernetes biases rounding
+toward availability over strict pod count — a common interview probe."
+
+
+
+Slide 17: Rolling Back A Release
+Heading: Rollback Mechanism
+
+Subheading: Reverting Prior Revision
+
+Content:
+
+Deployments keep a revision history of past ReplicaSets, so a release that fails its probes or
+breaks in production can be reverted to the last known-good version.
+
+●​   kubectl rollout history shows past revision numbers
+●​   kubectl rollout undo reverts to the previous ReplicaSet
+●​   rollout undo --to-revision=N targets a specific older version
+●​   Old ReplicaSet scales up, bad one scales down automatically
+
+Visual Guidance: Traffic-split bar chart: new-version bar shrinking back to zero while old-
+version bar grows to full, same style as the rollout chart.
+
+Speaker Notes: "Point to the Deployments tab on an EKS console after a bad image tag fails
+readiness checks, then run rollout undo live. Exam hook: rollback reuses the same rolling
+mechanism, just in the reverse direction."
+
+
+
+
+--------------------------------------- SECTION 5: 5. Managed Kubernetes: EKS, AKS &
+GKE; provider-managed components; self-managed vs managed trade-offs
+---------------------------------------
+
+Slide 19: Self-Managed vs Managed Kubernetes
+Heading: Managed K8s Landscape
+
+Subheading: Who Runs Control Plane
+Content:
+
+Running a Kubernetes cluster independently means installing and operating every control-
+plane component directly; a managed service removes that operational burden.
+
+●​   Self-managed: team installs, patches and scales the control plane
+●​   Managed: cloud provider operates the control plane components
+●​   Three major managed services: EKS, AKS, GKE
+●​   Cluster nodes still run customer workloads either way
+
+Visual Guidance: Two-column diagram: self-managed stack with a team icon over all
+Kubernetes components, versus managed stack with a provider icon over only the control
+plane.
+
+Speaker Notes: "Contrast running Kubernetes on self-managed virtual machines against
+paying AWS, Azure or Google to run it. Mention that most production teams take the
+managed path since it is the focus here. An interviewer may ask who patches etcd in a
+managed cluster — the provider does."
+
+
+
+Slide 20: What the Managed Service Runs
+Heading: Provider-Managed Components
+
+Subheading: What Provider Operates
+
+Content:
+
+A managed Kubernetes service operates the API server, scheduler, controller manager and
+etcd on infrastructure it owns, patches and keeps highly available.
+
+●​ Provider handles patching, upgrades and control-plane high availability
+●​ Customer still manages workload manifests and add-ons, plus worker nodes unless a
+   serverless option such as Fargate is chosen
+●​ Provider exposes only the API server endpoint to connect kubectl
+●​ AWS console shows this as the EKS cluster endpoint field
+
+Analogy: A rented flat's owner takes care of the building, lift and water supply, while you
+only manage your own furniture and belongings, just as a managed Kubernetes service runs
+the control plane while your team manages only its apps.
+
+Visual Guidance: Diagram: a control-plane box (API server, etcd, scheduler, controller
+manager) labelled provider-managed, connected to a worker-node box labelled customer-
+managed.
+
+Speaker Notes: "Point out that only the control-plane pieces move to the provider; the
+worker nodes stay visible in the EKS or GKE console. Say that kubectl still talks to the same
+API server endpoint, just one the team never patches. Expect an interview question on
+exactly which components a managed service covers."
+
+
+
+Slide 21: EKS, AKS and GKE Compared
+Heading: EKS AKS GKE
+
+Subheading: Provider Offerings Compared
+
+Content:
+
+Each hyperscaler sells the same managed-control-plane idea under its own name, differing
+mainly in how worker nodes are provisioned.
+
+Service                       Provider                 Node Provisioning
+EKS (Elastic Kubernetes       AWS                      Managed node groups,
+Service)                                               Fargate serverless pods or
+                                                       EKS Auto Mode
+AKS (Azure Kubernetes       Azure                      Virtual machine scale sets
+Service)                                               as node pools
+GKE (Google Kubernetes      GCP                        Autopilot fully managed
+Engine)                                                nodes or Standard mode
+Visual Guidance: Three-column logo row — AWS/EKS, Azure/AKS, Google/GKE — placed
+above the comparison table.
+
+Speaker Notes: "Walk through the table left to right: AWS, Azure and Google each offer the
+same idea under a different name. Mention the EKS console's node-group screen and GKE's
+Autopilot toggle as where this choice is actually made. An interviewer may ask to name the
+three services and their parent clouds."
+
+
+
+Slide 22: Self-Managed vs Managed Trade-offs
+Heading: Self-Managed Vs Managed
+
+Subheading: Trade-Offs To Weigh
+
+Content:
+
+Choosing between running an own control plane and paying a provider to run it trades
+operational effort against cost and control.
+
+Factor                        Self-Managed                   Managed (EKS/AKS/GKE)
+Operational effort            Team patches etcd, API         Provider handles control-
+                              server, upgrades               plane operations
+Cost                          No control-plane fee, higher   Often a per-cluster control-
+                              staff time                     plane fee (varies by
+                                                           provider and tier), plus
+                                                           node cost
+Customisation                  Full control over versions, Limited to provider-
+                               plugins                     supported configurations
+Availability                   Team builds HA etcd and     Provider offers a control-
+                               API server                  plane uptime SLA
+Visual Guidance: Two stacked bars side by side: self-managed bar tall on the effort axis,
+managed bar tall on the cost axis.
+
+Speaker Notes: "Frame this as a cost-versus-control decision rather than a right-or-wrong
+choice. Mention that a regulated on-premises workload often forces self-managed, while
+most teams pick managed to save operational effort. Expect a question asking to justify one
+choice over the other for a given scenario."
+
+
+
+
+Key Takeaways
+       1. Configuration & Secrets: ConfigMaps & Secrets; injecting configuration into pods
+       2. Ingress & Namespaces: Ingress controllers & routing rules; namespaces; resource
+       requests, limits & quotas
+       3. Health & Self-Healing: Liveness, readiness & startup probes
+       4. Rolling Updates & Rollback: Update strategy; surge & unavailability settings;
+       rollback of a bad release
+       5. Managed Kubernetes: EKS, AKS & GKE; provider-managed components; self-
+       managed vs managed trade-offs
+
+
+
+Upcoming Session : DevOps & CI/CD Fundamentals
+
+                             Thank You | All the Best
+

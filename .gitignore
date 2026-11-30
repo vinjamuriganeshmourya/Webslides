@@ -53,6 +53,10 @@ versions/
 # sample_ppts is ~240 MB of reference PowerPoint. Reference material, not
 # source: keep it on disk, out of the history.
 sample_ppts/
+# Reference ppt's holds the TR docs and reference decks the sessions are built from
+# (~300 MB of PDF and DOCX). Kept on disk, out of the history: removed from every
+# commit on 2026-11-27.
+Reference ppt's/
 *.pptx
 *.ppt
 # Python_PPT_slide is the same thing for the Python course: one 5.8 MB deck plus a
@@ -174,3 +178,6 @@ shot*.mjs
 **/characters-lab/review/frames/
 **/characters-lab/review/*.mp4
 **/characters-lab/review/*.webm
+
+# the universal deck-generation handbook: a hand-off document for other AIs, kept local
+DECK_GENERATION_HANDBOOK.md

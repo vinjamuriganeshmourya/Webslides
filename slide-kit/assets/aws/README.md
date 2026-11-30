@@ -188,6 +188,9 @@ Kept deliberately small. Add a file when a deck needs it, not in advance.
 | `resource/elasticache-for-redis.svg` | ElastiCache for Redis |
 | `resource/elasticache-cache-node.svg` | an ElastiCache cache node |
 | `group/auto-scaling-group.svg` | the Auto Scaling group frame mark |
+| `service/codepipeline.svg` | AWS CodePipeline (added 2026-11-24, CC session 22) |
+| `service/codebuild.svg` | AWS CodeBuild (added 2026-11-24, CC session 22) |
+| `service/codedeploy.svg` | AWS CodeDeploy (added 2026-11-24, CC session 22) |
 
 ## Non-AWS marks
 

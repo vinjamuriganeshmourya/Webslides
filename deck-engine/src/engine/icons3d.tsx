@@ -47,6 +47,10 @@ export type Ico3DName =
   | 'layers' | 'report' | 'download' | 'bell' | 'calendar' | 'branch' | 'stamp' | 'health' | 'book' | 'image' | 'dashboard'
   | 'flag-eu' | 'flag-in' | 'flag-us' | 'consent' | 'counter'
   | 'queue' | 'breaker' | 'stopwatch' | 'terminal' | 'rocket' | 'cart' | 'api' | 'cube' | 'cubes' | 'dice' | 'power' | 'heartbeat'
+  | 'flask'
+  | 'folder'
+  | 'stop'
+  | 'photo'
 
 export type Badge = 'check' | 'cross' | 'plus' | 'minus' | 'lock' | 'clock' | 'star' | 'alert'
 
@@ -459,6 +463,8 @@ const DRAW: Record<Ico3DName, (id: string) => ReactNode> = {
   check: (id) => (<><Shadow id={id} rx={17} /><Ball id={id} cx={32} cy={31} r={23} t="green" /><W d="M 21 31.5 L 29 39.5 L 44 24" w={6} /></>),
   cross: (id) => (<><Shadow id={id} rx={17} /><Solid id={id} t="red" d={octa(32, 31, 25)} gloss="M 22 10 H 42 L 47 15 C 38 13 28 13 17 16 Z" /><W d="M 23 22 L 41 40 M 41 22 L 23 40" w={6} /></>),
   ban: (id) => (<><Shadow id={id} rx={17} /><Ball id={id} cx={32} cy={31} r={23} t="red" /><circle cx={32} cy={31} r={13.5} fill="none" stroke="#FFFFFF" strokeWidth="5" /><W d="M 22.5 40.5 L 41.5 21.5" w={5} /></>),
+  /* the ban in the template orange: a refused step where failure is orange, never red (rule 51; Session 22, 2026-11-24) */
+  stop: (id) => (<><Shadow id={id} rx={17} /><Ball id={id} cx={32} cy={31} r={23} t="orange" /><circle cx={32} cy={31} r={13.5} fill="none" stroke="#FFFFFF" strokeWidth="5" /><W d="M 22.5 40.5 L 41.5 21.5" w={5} /></>),
   search: (id) => (
     <>
       <Shadow id={id} rx={22} />
@@ -1699,6 +1705,49 @@ const DRAW: Record<Ico3DName, (id: string) => ReactNode> = {
       <g transform="translate(44.5 14) scale(0.2)">
         <Solid id={id} t="pink" dz={4} d="M 32 54 C 15 43 6 33 6 22.5 C 6 13.5 12.5 7 21 7 C 26 7 30 9.5 32 14 C 34 9.5 38 7 43 7 C 51.5 7 58 13.5 58 22.5 C 58 33 49 43 32 54 Z" />
       </g>
+    </>
+  ),
+  /* a photo camera (Session 22, TR 11-12: a commit is a snapshot, "like a photograph of the project"): a blue body with
+     its viewfinder bump and orange shutter button, a navy lens barrel with glass, a gold flash window */
+  photo: (id) => (
+    <>
+      <Shadow id={id} rx={25} />
+      <Block id={id} x={18} y={10} w={17} h={10} r={3} t="navy" dz={2} gloss={false} />
+      <Block id={id} x={44} y={12} w={8} h={6} r={2} t="orange" dz={1.6} gloss={false} />
+      <Block id={id} x={6} y={16} w={52} h={37} r={8} t="blue" dz={4} />
+      <rect x={45} y={21} width={8} height={5} rx={1.5} fill={L(id, 'gold')} />
+      <Ball id={id} cx={31} cy={35} r={13.5} t="navy" />
+      <circle cx={31} cy={35} r={9} fill={`url(#${id}glass)`} />
+      <circle cx={31} cy={35} r={4.6} fill={T.blue[2]} />
+      <circle cx={28} cy={31.6} r={2.2} fill="#FFFFFF" opacity="0.85" />
+    </>
+  ),
+  /* a folder (Session 21, TR 3's "mounted directory of files"): a navy back plate with its tab, two sheets standing in
+     it, a blue front plate tilted open */
+  folder: (id) => (
+    <>
+      <Shadow id={id} rx={25} />
+      <Solid id={id} t="navy" dz={2.5} d="M 7 16 Q 7 11.5 11.5 11.5 H 23.5 Q 26.5 11.5 28.5 14 L 31 17 H 52.5 Q 57 17 57 21.5 V 50 Q 57 54.5 52.5 54.5 H 11.5 Q 7 54.5 7 50 Z" />
+      <Sheet id={id} x={14} y={15} w={30} h={26} />
+      <Sheet id={id} x={21} y={20} w={30} h={24} />
+      <rect x={26} y={27} width={18} height={3} rx={1.5} fill={T.blue[1]} />
+      <rect x={26} y={33} width={13} height={3} rx={1.5} fill="#B7C6E4" />
+      <Solid id={id} t="blue" dz={3} d="M 5 31 Q 4.6 27 8.6 27 H 55.4 Q 59.4 27 59 31 L 57 51.5 Q 56.6 55.5 52.6 55.5 H 11.4 Q 7.4 55.5 7 51.5 Z" gloss="M 10 29.5 H 54 Q 56.4 29.5 56.2 31.6 L 56 33.5 H 8 L 7.8 31.6 Q 7.6 29.5 10 29.5 Z" />
+      <rect x={24} y={40} width={16} height={4} rx={2} fill="#FFFFFF" opacity="0.5" />
+    </>
+  ),
+  /* a lab flask (Session 20, TR 12's "flask" for a one-shot test pod): a glass Erlenmeyer flask with blue liquid */
+  flask: (id) => (
+    <>
+      <Shadow id={id} rx={21} />
+      <path d="M 26 12 V 29 L 12 50 Q 9.5 56 16.5 56 H 47.5 Q 54.5 56 52 50 L 38 29 V 12 Z" fill={`url(#${id}glass)`} opacity="0.92" />
+      <path d="M 17.6 41.5 H 46.4 L 50.2 48.6 Q 52 53 47 53 H 17 Q 12 53 13.8 48.6 Z" fill={L(id, 'blue')} />
+      <path d="M 19 43.5 H 45" stroke={T.blue[0]} strokeWidth="1.6" strokeLinecap="round" opacity="0.8" />
+      <Ball id={id} cx={27} cy={47.5} r={2.2} t="sky" />
+      <Ball id={id} cx={36} cy={45.6} r={1.6} t="sky" />
+      <Ball id={id} cx={31} cy={35.5} r={1.4} t="sky" />
+      <path d="M 29 15 V 28 L 21 40" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.7" />
+      <Block id={id} x={22.5} y={6} w={19} h={7} r={3} t="navy" dz={2} />
     </>
   ),
 }

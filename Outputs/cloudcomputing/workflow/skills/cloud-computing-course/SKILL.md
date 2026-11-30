@@ -281,6 +281,17 @@ Why: Session 13 (IAM Fundamentals) was first built with flat icons, cards agains
 connectors and plain boxes; its 2026-11-16 correction round (G1-G6) rebuilt 20 slides, and the user asked for that
 result to be the starting point of every later deck.
 
+## R15. People using a prop, and split frames keeping their padding
+
+**Feedback, 2026-11-24, on Session 22 (DevOps & CI/CD Fundamentals), slides 8, 18, 29 and 49; recorded with the user's
+yes.** The full text is generate-slides standing correction 18. In short: laptops on the desk top with hands on the
+keys; hands in front of the plan, blueprint or phone they hold or point at; a worker's brick carried in the hand;
+the rig posed side-on with forearms drawn over the prop; checked at several loop phases; the split frames of one TR
+slide keep one `pointsW` so the figure keeps its padding.
+
+Why: the same "hand behind the prop" correction came back a second time (Session 21 slide 33, then Session 22), and
+Session 22 slide 49's wider points column left its figure with no padding.
+
 ## Lessons carried from session 1's reviews (so they are not repeated)
 
 Recorded from `../reviews/cloud_computing_fundamentals.tr-comparison*.md`

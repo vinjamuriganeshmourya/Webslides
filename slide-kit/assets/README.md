@@ -36,6 +36,16 @@ Current `tech/` set, tooling and frameworks: `container-white` · `django` ·
 `kubernetes`, `heroku`, `redis` and `mysql` (SVG, the devicon `-original` colour marks, devicon v2.16.0) were added
 for Cloud Computing session 18, Cloud-Native Applications (2026-11-20).
 
+`traefik` (PNG, 600 px, Traefik Labs' own logo from the `traefik/traefik` repo, `docs/content/assets/img/traefik.logo.png`)
+was added for Cloud Computing session 21, Kubernetes in Practice (2026-11-23).
+
+`gitlab`, `bitbucket`, `jira` and `githubactions` (SVG, the devicon `-original` colour marks, devicon v2.16.0) were added
+for Cloud Computing session 22, DevOps & CI/CD Fundamentals (2026-11-24).
+
+`postgresql`, `debian` and `flask` (SVG, the devicon `-original` colour marks, devicon v2.16.0) and `alpinelinux` (SVG,
+the Simple Icons 13.21.0 path in Alpine Linux's own brand blue `#0D597F`) were added for Cloud Computing session 19,
+Building with Containers (2026-11-27).
+
 `github` and `jenkins` were added for Deployment session 7, from devicon at
 512px. `git` and `github` are different marks and both are needed: session 7
 names the tool and the service on the same slide.

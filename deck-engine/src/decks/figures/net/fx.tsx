@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { isValidElement } from 'react'
 import { colors } from '@/design/tokens'
 import { TILE_SKIN } from '../card'
 import { BOX_W, Card, Stage, STILL } from '../scene'
@@ -128,6 +129,10 @@ export function Badge({ on, children, tone = colors.white, ring = colors.brand, 
  * The TR's points, each with the icon of its subject in a tile, the one the
  * figure is showing lit. The words are passed in unchanged.
  */
+/** an official mark (`img:` icon): a lit point keeps it on white with a brand ring, since a blue logo vanished on the solid
+ *  brand fill (Session 22, 2026-11-24: GitHub Actions and Jira marks) */
+const mark = (icon: ReactNode) => isValidElement(icon) && typeof (icon.props as { name?: unknown }).name === 'string' && ((icon.props as { name: string }).name).startsWith('img:')
+
 export function LitPoints({ items, lit = -1, width = 452, size = 18, gap = 10 }: { items: { icon: ReactNode; text: ReactNode }[]; /** the lit point, or every point sharing the current step (a TR point split at a clause boundary lights as one, 2026-11-11) */ lit?: number | number[]; width?: number; size?: number; gap?: number }) {
   const ease = 'all 420ms cubic-bezier(0.22,1,0.36,1)'
   return (
@@ -149,7 +154,7 @@ export function LitPoints({ items, lit = -1, width = 452, size = 18, gap = 10 }:
             <span
               aria-hidden
               className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] [&>svg]:h-[20px] [&>svg]:w-[20px]"
-              style={{ background: on ? colors.brand : colors.surface2, color: on ? colors.white : colors.brand, transition: ease }}
+              style={{ background: on ? (mark(it.icon) ? colors.white : colors.brand) : colors.surface2, color: on ? colors.white : colors.brand, boxShadow: on && mark(it.icon) ? `inset 0 0 0 2px ${colors.brand}` : 'none', transition: ease }}
             >
               {it.icon}
             </span>

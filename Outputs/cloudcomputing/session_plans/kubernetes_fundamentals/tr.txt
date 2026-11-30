@@ -1,0 +1,586 @@
+Session 20 : Kubernetes Fundamentals
+
+
+RECAP: Session 19 : Building with Containers
+       1. Writing a Dockerfile: Base images; core instructions; the build context
+       2. Layers & Caching: Layer creation & reuse; instruction ordering for cache efficiency
+       3. Image Optimization: Minimal base images; multi-stage builds; image size & attack
+       surface
+       4. Container Configuration: Environment variables, volumes & port mapping; secrets
+       handling
+       5. Multi-Container Apps & Registries: Compose: services, networks & dependencies;
+       push & pull; tagging strategy & immutable tags
+
+Agenda for Today's Session
+       1. Need for Orchestration: Limits of manual container management at scale
+       2. Kubernetes Architecture: Control plane: API server, scheduler, controller manager
+       & etcd; nodes: kubelet, runtime & kube-proxy
+       3. Pods: The smallest deployable unit; multi-container pods; pod lifecycle & restart
+       policy
+       4. Deployments & ReplicaSets: Declarative desired state; replica management; self-
+       healing
+       5. Services: ClusterIP, NodePort & LoadBalancer; service discovery & stable
+       networking
+
+
+
+--------------------------------------- SECTION 1: 1. Need for Orchestration: Limits of
+manual container management at scale ---------------------------------------
+
+Slide 1: Why Container Orchestration Exists
+Heading: Why Orchestration
+
+Subheading: Problem At Scale
+
+Content:
+
+Starting, stopping and checking a handful of containers by hand is manageable, but a
+production system runs hundreds of containers across many machines, and manual
+commands cannot keep up.
+
+Container orchestration is the automated system that decides where containers run, keeps
+the desired number running, and reconnects them as they move — without a human issuing
+each command.
+●​   Decides container placement across available host machines
+●​   Restarts or replaces containers that stop responding
+●​   Adjusts running container count as demand changes
+●​   Keeps networking correct as containers move between hosts
+
+Analogy: A single traffic constable can direct cars at one junction by hand, but a whole city
+needs a synchronised signal network — just as one engineer can run a few containers
+manually, but a fleet needs an orchestrator deciding placement and recovery automatically.
+
+Visual Guidance: Left: one engineer typing docker commands at one host. Right: the same
+engineer facing a grid of many hosts and containers, overwhelmed — arrow pointing to a
+single automated controller box.
+
+Speaker Notes: "Open by asking what happens when the single nginx container from the
+Docker session becomes three hundred containers across twenty machines. Point out that
+every manual command now needs to run correctly, every time, on the right host. This gap is
+the exam hook: orchestration exists because manual operations do not scale."
+
+
+
+Slide 2: Where Manual Management Breaks Down
+Heading: Manual Limits
+
+Subheading: Five Failure Points
+
+Content:
+
+Each operation that is trivial for one container becomes error-prone once the fleet and the
+number of hosts grow, because a human cannot track every container's state in real time.
+
+●​   Placement: choosing the least-loaded host by hand is guesswork
+●​   Health: a crashed container needs manual detection and restart
+●​   Scaling: adding containers for a traffic spike needs human action
+●​   Updates: rolling a new image across many hosts risks downtime
+●​   Discovery: a moved container's new address breaks static links
+
+Kubernetes (K8s) is the orchestration platform the industry has standardised on to solve
+these limits, run in AWS as the managed Amazon Elastic Kubernetes Service (EKS).
+
+Visual Guidance: A timeline strip: traffic spike hits, a red marker shows the delay before a
+human notices and manually launches more containers, contrasted with an instant
+automated reaction.
+
+Speaker Notes: "Walk through one failure point concretely: a container crashes at 2 a.m.
+and nobody restarts it until someone notices the outage. A frequent interview ask is what
+problem Kubernetes solves, naming Amazon EKS as where this is solved on AWS."
+--------------------------------------- SECTION 2: 2. Kubernetes Architecture: Control
+plane: API server, scheduler, controller manager & etcd; nodes: kubelet,
+runtime & kube-proxy ---------------------------------------
+
+Slide 3: Kubernetes Architecture Overview
+Heading: Kubernetes Architecture
+
+Subheading: Control Plane And Nodes
+
+Content:
+
+Kubernetes (K8s), an open-source container-orchestration platform, decides placement and
+keeps containers running by splitting work between a control plane that decides and
+worker nodes that execute.
+
+●​   API server: front door for every cluster command
+●​   Scheduler: picks a node for each new pod (a pod wraps one or more containers)
+●​   Controller manager: keeps actual state matching desired state
+●​   etcd: stores the entire cluster state as key-value data
+●​   Kubelet, container runtime and kube-proxy: run pods and route traffic on every node
+
+Analogy:A school principal decides which teacher takes which class, while teachers go
+into classrooms and actually teach. In the same way, the control plane decides where
+work runs, and nodes do the actual work.
+
+Visual Guidance: Two side-by-side boxes: left labelled Control Plane with four stacked
+components, right labelled Node with three; arrows from the control-plane box into the
+node box.
+
+Speaker Notes: "Introduce Kubernetes as the orchestration answer to the manual-scaling
+problem just discussed. Point to the diagram's two boxes as the whole architecture map
+before any single piece is opened up."
+
+
+
+Slide 4: API Server — The Cluster Gateway
+Heading: API Server
+
+Subheading: Cluster Gateway
+
+Content:
+
+Every command sent to the cluster, whether typed by an operator or issued by another
+control-plane process, first lands on the API server — the only direct entry point into the
+system.
+●​   Exposes RESTful endpoints secured over HTTPS, default port 6443
+●​   Authenticates and authorizes each incoming request before acting
+●​   Validates object specifications and persists them into etcd
+●​   Every other control-plane component talks only through it
+
+Visual Guidance: Zoom into the control-plane box from the overview diagram, API server at
+the centre with arrows out to etcd, scheduler and kubelet.
+
+Speaker Notes: "Stress that the API server is the single source of truth operators interact
+with, equivalent to the managed endpoint Amazon EKS exposes. Interview hook: ask why no
+component bypasses it directly."
+
+
+
+Slide 5: Scheduler And Controller Manager
+Heading: Scheduling Control
+
+Subheading: Placing And Reconciling
+
+Content:
+
+Once the API server accepts a new pod, two more control-plane processes decide where it
+runs and keep it running the way it was declared.
+
+●​   Scheduler: matches each unscheduled pod to a fitting node
+●​   Scoring weighs resource requests, affinity and taint rules
+●​   Controller manager: runs loops comparing actual state to desired state
+●​   Node controller detects a failed node and evicts its pods; Deployment-managed pods are
+     recreated on other nodes
+
+Visual Guidance: Flow arrow: new pod saved via API server, scheduler watches the API
+server, assigns node, controller manager loop shown as a circular arrow beside it.
+
+Speaker Notes: "Explain the scheduler as a one-time placement decision and the controller
+manager as a continuous watch loop. A common interview question asks what happens if a
+node suddenly dies — the node controller detects the failure, and the pods are evicted and
+recreated on healthy nodes."
+
+
+
+Slide 6: etcd — The Cluster Store
+Heading: etcd Store
+
+Subheading: Cluster State Database
+
+Content:
+Every object the scheduler and controller manager read or write is itself held in etcd, a
+distributed key-value store that acts as the cluster's single source of truth.
+
+●​   Stores all objects: pods, services, configs and secrets
+●​   Replicates across control-plane members using the Raft consensus protocol
+●​   Default client port 2379, peer communication on port 2380
+●​   Losing etcd data means losing the entire cluster state
+
+Visual Guidance: Database icon labelled etcd at the centre of the control-plane box with
+bidirectional arrows to API server only.
+
+Speaker Notes: "Clarify that only the API server reads and writes etcd directly, never the
+scheduler or controllers themselves. Exam hook: etcd backup and restore is the standard
+disaster-recovery question for a cluster."
+
+
+
+Slide 7: Node Components Explained
+Heading: Node Components
+
+Subheading: Kubelet Runtime Proxy
+
+Content:
+
+While the control plane decides, each worker node runs three processes that actually
+execute containers and route their traffic.
+
+●​   Kubelet: node agent that runs the pods it is assigned
+●​   Container runtime: pulls images and starts containers, such as containerd
+●​   Kube-proxy: maintains network rules for service traffic routing
+●​   Kubelet reports node and pod health back to the API server
+
+Visual Guidance: Node box from the overview diagram expanded: kubelet talking upward
+to API server, runtime launching container icons, kube-proxy beside a network-rules icon.
+
+Speaker Notes: "Note that the container runtime is the same containerd layer already met
+underneath Docker, now managed by kubelet instead of the Docker daemon. Point out kube-
+proxy as the piece that makes a service address stable despite pods moving."
+
+
+
+
+--------------------------------------- SECTION 3: 3. Pods: The smallest deployable unit;
+multi-container pods; pod lifecycle & restart policy ---------------------------------------
+
+Slide 9: The Pod As Deployment Unit
+Heading: What Is A Pod
+Subheading: Smallest Deploy Unit
+
+Content:
+
+A container image alone cannot be scheduled on a cluster; Kubernetes needs a wrapper that
+carries networking and storage context. That wrapper is the Pod — the smallest deployable
+unit Kubernetes schedules.
+
+●​   Pod wraps one or more containers as a single unit
+●​   All containers in a pod share one IP address
+●​   Containers in a pod can share mounted storage volumes
+●​   Kubernetes schedules and removes whole pods, never a bare container
+
+Analogy: A pod is like one PG room shared by flatmates — they share the same address and
+same kitchen, exactly as pod containers share one IP and one set of volumes.
+
+Visual Guidance: Single box labelled Pod with two inner container boxes, shared network
+interface and shared volume icon crossing both.
+
+Speaker Notes: "Stress that Kubernetes never schedules a bare container, only a pod. Point
+out the shared IP as the reason containers inside talk over localhost. Exam hook: why can
+two containers in one pod not use the same port."
+
+
+
+Slide 10: Multi-Container Pod Patterns
+Heading: Multi-Container Pods
+
+Subheading: Sidecar And Init
+
+Content:
+
+Most pods run a single container, but a pod can bundle helper containers that support the
+main one without changing its image.
+
+●​ Sidecar: helper container running alongside, e.g. log shipper
+●​ Init container: runs once, finishes before app container starts
+●​ Ambassador: proxies the main container's outbound network calls​
+
+Visual Guidance: Pod box with main app container plus a smaller sidecar container beside
+it, arrow showing shared volume between the two.
+
+Speaker Notes: "Explain a sidecar with a concrete example: a logging agent reading the
+app's log file from a shared volume. Mention Amazon EKS as the AWS service that runs these
+pod specs. Exam hook: difference between init container and sidecar container."
+Slide 11: Tracing A Pod Through Its Phases
+Heading: Pod Lifecycle
+
+Subheading: Phases And Transitions
+
+Content:
+
+Once created, a pod moves through a fixed sequence of phases that report whether its
+containers are scheduled, starting or finished.
+
+Phase                                    Meaning
+Pending                                  Accepted, image pull or scheduling in
+                                         progress
+Running                                  At least one container is executing
+Succeeded                                All containers exited with status zero
+Failed                                   All containers stopped, at least one with a
+                                         non-zero status, and won't be restarted
+Unknown                                  Pod state could not be obtained from the
+                                         node
+Pod myapp-7f9c6d8b45-k2p9q pulls a 180 MB image in about 6 seconds,then moves to
+Running once its container starts.
+
+Visual Guidance: Left-to-right flow diagram: Pending arrow Running arrow Succeeded/
+Failed, with Unknown as a side branch from Running.
+
+Speaker Notes: "Walk through a pod pulling a 180 MB image, sitting in Pending for a few
+seconds, then moving to Running once the container starts. Point out Unknown as a node-
+communication failure, not a container crash. Exam hook: can a pod go from Failed back to
+Running."
+
+
+
+Slide 12: Restart Policy Choices
+Heading: Restart Policies
+
+Subheading: Always OnFailure Never
+
+Content:
+
+When a container inside a pod exits, the restart policy decides what the kubelet does next,
+and the right choice depends on whether the workload is long-running or one-off.
+
+Policy                             Behaviour                    Typical Use
+Always                             Restarts on any exit,        Long-running web services
+                                   including success(default)
+OnFailure                          Restarts only on non-zero    Batch jobs that must retry
+                                   exit
+Never                          Does not restart the       One-shot diagnostic or test
+                               container                  pods
+Visual Guidance: Three-column table with the Policy column highlighted; small icon beside
+each row: server, gear, flask.
+
+Speaker Notes: "Point out Always is the default used by Deployments, which is why web
+pods come back after a crash. Contrast with Never for a one-time debugging pod that should
+stay failed for inspection. Exam hook: why Jobs use OnFailure instead of Always."
+
+
+
+
+--------------------------------------- SECTION 4: 4. Deployments & ReplicaSets:
+Declarative desired state; replica management; self-healing
+---------------------------------------
+
+Slide 14: Deployments: Declaring the Desired State
+Heading: Declarative Desired State
+
+Subheading: What A Deployment Is
+
+Content:
+
+Manually restarting crashed containers at scale fails, so a Deployment declares the desired
+state instead of a sequence of steps, and Kubernetes continuously enforces it.
+
+●​   Desired state: declared replica count and container image version
+●​   kubectl apply -f deployment.yaml submits that declared state
+●​   Declarative state persists continuously, unlike a one-time command
+●​   Deployment automatically creates and owns its ReplicaSet
+
+Analogy: A water tank with an automatic motor switch keeps checking the water level.
+When the level drops, the motor turns on and refills it to full. In the same way, a
+Deployment keeps checking the pod count and restores it whenever it drops
+
+Visual Guidance: Diagram: deployment.yaml file feeding into a Deployment box, with an
+arrow labelled 'continuously enforced' looping back from a row of pod icons.
+
+Speaker Notes: "Explain the shift from issuing commands to declaring an outcome, using
+the thermostat picture. Interview angle: why does Kubernetes favour declarative over
+imperative management?"
+Slide 15: ReplicaSet: The Reconciliation Loop
+Heading: ReplicaSet Mechanism
+
+Subheading: Reconciliation Loop
+
+Content:
+
+A declared target needs an enforcer: the ReplicaSet controller is the continuously running
+loop that keeps the live pod count equal to what the Deployment declared.
+
+●​   Label selector decides which running pods belong to this set
+●​   Reconciliation loop repeatedly compares actual pod count against desired count
+●​   Fewer pods than desired: controller creates new ones from the pod template
+●​   More pods than desired: controller terminates the extra matching pods
+●​   Deployment manages the ReplicaSet, never pods directly, to allow safe rollouts
+
+Visual Guidance: Reuse the Kubernetes control-plane/node diagram from the architecture
+slide; overlay a ReplicaSet box between the Deployment and three pod icons, with a looping
+arrow marked 'reconcile'.
+
+Speaker Notes: "Stress that the comparison runs continuously in the background, not once
+at creation. Mention the label selector is how the controller recognises its own pods. Exam
+hook: ask what happens if a pod's labels are edited manually."
+
+
+
+Slide 16: Tracing a Pod Self-Heal
+Heading: Self-Healing Traced
+
+Subheading: Pod Loss Recovery
+
+Content:
+
+Self-healing is this same reconciliation loop acting without any manual trigger: the moment
+a running pod disappears, the controller notices the gap.
+
+●​ Deployment web-deployment keeps desired replicas at three
+●​ Pod web-deployment-7d9f8c7b67-x4k2p is deleted at 42 seconds uptime, for example
+   by kubectl delete pod
+●​ ReplicaSet controller sees actual count two against desired three
+●​ Scheduler places a new pod on an available healthy node within 5 seconds
+●​ Kubelet on that node pulls the image and starts the container
+
+Within seconds the count returns to three, with a new pod such as web-
+deployment-7d9f8c7b67-q8z1n replacing the deleted one with no recovery step needed
+from an administrator.
+Visual Guidance: Timeline strip: pod is deleted at T0, controller detects gap at T1,
+replacement pod scheduled at T2, replacement running at T3 — label each stage with the
+pod names used in the text.
+
+Speaker Notes: "Walk through the crash and replacement using the pod names on the slide.
+Point at the mismatch between desired and actual count as the trigger. Contrast this with a
+crashed container, which the kubelet restarts inside the same pod under its restart policy.
+Exam hook: self-healing replaces pods, it does not resurrect the original one."
+
+
+
+Slide 17: Scaling, Rollouts and Where to Watch Them
+Heading: Scaling and Rollouts
+
+Subheading: Replica Management Live
+
+Content:
+
+Keeping replicas alive only matters if their count can change: scaling a Deployment up or
+down drives the same reconciliation loop toward a new target.
+
+●​ kubectl scale deployment web-deployment --replicas=5 updates the desired count
+   instantly
+●​ Amazon EKS console's Workloads tab shows desired versus current replica counts
+●​ Rolling update replaces pods gradually when a new image is applied
+●​ Old ReplicaSet scales down as the new ReplicaSet scales up
+
+Pods kept alive this way still need one stable address other components can reach, which is
+the role a stable network identity plays.
+
+Visual Guidance: Screenshot-style mock of the EKS console Workloads tab showing two
+columns, Desired and Current, both reading 5 after a scale command.
+
+Speaker Notes: "Point to the EKS Workloads tab if a screenshot is shown, highlighting
+desired versus current counts. Mention that rolling updates swap ReplicaSets rather than
+editing pods in place. Exam hook: ask how a Deployment's rollout differs from a ReplicaSet's
+scaling."
+--------------------------------------- SECTION 5: 5. Services: ClusterIP, NodePort &
+LoadBalancer; service discovery & stable networking
+---------------------------------------
+
+Slide 18: Why Services Exist and Their Types
+Heading: Why Services Exist
+
+Subheading: Service Types Map
+
+Content:
+
+Pods restart and reschedule constantly, and each new pod gets a fresh IP address, so nothing
+durable can point at one directly. A Service gives a changing set of pods one stable network
+identity.
+
+●​   ClusterIP: internal-only access for other pods
+●​   NodePort: opens one port on every node
+●​   LoadBalancer: provisions an external cloud load balancer
+●​   Selector: labels linking a service to its pods
+
+Visual Guidance: Diagram: pods shown with IPs crossed out and replaced, a stable Service
+box in front with a selector arrow pointing to the pod set behind it.
+
+Speaker Notes: "Open with pod IP churn as the problem a Service solves. Name all three
+types together before going deep on any one. Interview hook: why Services exist even
+though pods already have IPs."
+
+
+
+Slide 19: ClusterIP: The Default Service
+Heading: ClusterIP Service
+
+Subheading: Default Internal Type
+
+Content:
+
+ClusterIP is the default Service type: Kubernetes assigns one stable virtual IP, drawn from
+the cluster's internal service address range, reachable only from inside the cluster.
+
+●​   Default type when a manifest names none
+●​   Virtual IP stays fixed as backend pods change
+●​   Used for internal tiers: databases, caches, internal APIs
+●​   Never routable from outside the cluster network
+
+Analogy: An office's internal landline extension stays the same even as different employees
+rotate through that desk — just as a ClusterIP keeps one address while the pods answering
+it change.
+Visual Guidance: Small diagram: one ClusterIP box with a fixed virtual IP, arrows fanning
+out to three pod icons behind it.
+
+Speaker Notes: "Stress that ClusterIP is the quiet default most workloads use. Give the
+database-tier example as the everyday case. Exam hook: what type is created when none is
+specified."
+
+
+
+Slide 20: NodePort: Static External Port
+Heading: NodePort Service
+
+Subheading: Static Node Port
+
+Content:
+
+NodePort builds on ClusterIP by also opening one static port, from the default 30000–32767
+range, on every node in the cluster.
+
+●​   Reachable via any node's IP plus that port
+●​   ClusterIP is still created and used internally
+●​   No built-in load balancing across the nodes themselves
+●​   External traffic must track which nodes are alive
+
+Visual Guidance: Diagram: external client arrow hitting NodeIP:port on two separate node
+boxes, both forwarding inward to the same Service.
+
+Speaker Notes: "Explain NodePort as ClusterIP plus one extra static door on each machine.
+Mention it is rarely used directly in production clusters. Exam hook: the default NodePort
+range number."
+
+
+
+Slide 21: LoadBalancer: Cloud Integration
+Heading: LoadBalancer Service
+
+Subheading: Cloud LB Integration
+
+Content:
+
+LoadBalancer extends NodePort further: a cloud-provider controller provisions an external
+load balancer that forwards traffic onto the NodePort opened on each node.
+
+●​   In Amazon EKS, triggers an AWS load balancer automatically
+●​   Standard choice for internet-facing production traffic
+●​   Falls back to plain NodePort behaviour outside managed clouds
+●​   Health checks stop traffic going to unhealthy nodes
+Visual Guidance: Diagram: internet icon arrow into a cloud load balancer box, fanning into
+NodePort doors on each node, down to the Service.
+
+Speaker Notes: "Point to where this concept lives in practice: the EKS console's load
+balancer resource created from a Service manifest. Note the per-service cost as a one-line
+aside. Exam hook: trace what happens behind a LoadBalancer type."
+
+
+
+Slide 22: Service Discovery Mechanism
+Heading: Service Discovery
+
+Subheading: DNS And Endpoints
+
+Content:
+
+Applications must find a Service without hardcoding its virtual IP, so Kubernetes resolves a
+stable internal DNS name through CoreDNS, the cluster's built-in DNS server.
+
+●​ Service DNS name follows the pattern service-name.namespace.svc.cluster.local for
+   lookup
+●​ EndpointSlice objects list the pod IPs matching the selector
+●​ kube-proxy writes iptables or IPVS rules per node
+●​ Environment variables also inject service details at pod start
+
+Visual Guidance: Diagram: pod querying CoreDNS, CoreDNS returning the Service's
+ClusterIP, kube-proxy rule arrow routing it to one pod endpoint.
+
+Speaker Notes: "Build on kube-proxy as already known and explain the rules it programs to
+route a Service IP to a live pod. Say CoreDNS plainly as the modern DNS add-on, not the
+older kube-dns. Exam hook: how a pod name resolves to a working connection end to end."
+
+
+
+
+Key Takeaways
+       1. Need for Orchestration: Limits of manual container management at scale
+       2. Kubernetes Architecture: Control plane: API server, scheduler, controller manager
+       & etcd; nodes: kubelet, runtime & kube-proxy
+       3. Pods: The smallest deployable unit; multi-container pods; pod lifecycle & restart
+       policy
+       4. Deployments & ReplicaSets: Declarative desired state; replica management; self-
+       healing
+       5. Services: ClusterIP, NodePort & LoadBalancer; service discovery & stable
+       networking
+Upcoming Session : Kubernetes in Practice
+
+                           Thank You | All the Best
+

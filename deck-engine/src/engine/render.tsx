@@ -19,6 +19,7 @@ import { css as CUSTOM_CSS, slides as customSlides } from '@custom'
 import deckData, { dims } from 'virtual:deck'
 import { Icon, Rich, cellNode, cellTone } from './icon'
 import { FigureView, figureSteps } from './figures'
+import { useCycle } from './figkit'
 import { DIAGRAM_CSS } from './Diagram'
 import type { DeckData, Figure, Point, Slide } from './types'
 
@@ -79,7 +80,12 @@ const litOf = (points: Point[], step: number) => points.flatMap((p, i) => ((p.at
 
 function Points({ s }: { s: Extract<Slide, { layout: 'points' }> }) {
   const n = s.figure ? figureSteps(s.figure) : s.points.length
-  const step = useBuild(n + 1)
+  // pointsLoop: the auto-played build also steps at the loop's pace, so the first point holds as long as each loop
+  // beat instead of flashing for one 380 ms build tick (S19 review 2026-11-27)
+  const step = useBuild(n + 1, s.pointsLoop ? s.pointsLoop * 1000 : undefined)
+  // pointsLoop: once built, the lit point cycles (starting on the last, the one just pressed) and the figure follows
+  const cyc = useCycle(n, !!s.pointsLoop && step >= n, (s.pointsLoop ?? 4) * 1000)
+  const litStep = cyc >= 0 ? ((cyc + n - 1) % n) + 1 : step
   return (
     <LitFigure
       id={s.id}
@@ -88,10 +94,10 @@ function Points({ s }: { s: Extract<Slide, { layout: 'points' }> }) {
       lead={s.lead}
       lesson={SESSION}
       points={pts(s.points) as { icon: ReactNode; text: ReactNode }[]}
-      lit={STILL ? -1 : litOf(s.points, step)}
+      lit={STILL ? -1 : litOf(s.points, litStep)}
       pointsW={s.pointsW ?? 452}
       figH={s.figH ?? 380}
-      figure={s.figure ? <Fit w={BOX_W - (s.pointsW ?? 452) - 24} h={s.figH ?? 380}><FigureView fig={s.figure} step={step} /></Fit> : null}
+      figure={s.figure ? <Fit w={BOX_W - (s.pointsW ?? 452) - 24} h={s.figH ?? 380}><FigureView fig={s.figure} step={step} litAt={s.pointsLoop ? litStep : undefined} /></Fit> : null}
       note={s.note ? <NoteBox tone={s.note.tone === 'warn' ? colors.accent : colors.brand} bg={s.note.bg === 'blue' ? 'linear-gradient(135deg, #F0F5FF 0%, #DDE8FF 100%)' : undefined} rim={s.note.bg === 'blue' ? '#B9CEFB' : undefined} glow={s.note.bg === 'blue' ? 'rgba(45,99,251,0.45)' : undefined}><Rich text={s.note.text} /></NoteBox> : undefined}
     />
   )
@@ -123,7 +129,9 @@ function Fit({ w, h, children }: { w: number; h: number; children: ReactNode }) 
 
 function Lead({ s }: { s: Extract<Slide, { layout: 'lead' }> }) {
   const n = figureSteps(s.figure)
-  const step = useBuild(n + 1)
+  const step = useBuild(n + 1, s.pointsLoop ? s.pointsLoop * 1000 : undefined)
+  const cyc = useCycle(n, !!s.pointsLoop && step >= n, (s.pointsLoop ?? 4) * 1000)
+  const litStep = cyc >= 0 ? ((cyc + n - 1) % n) + 1 : step
   const w = s.figW ?? 760
   const h = s.figH ?? 360
   return (
@@ -135,7 +143,7 @@ function Lead({ s }: { s: Extract<Slide, { layout: 'lead' }> }) {
           </p>
         )}
         <Stage w={w} h={h}>
-          <FigureView fig={s.figure} step={step} w={w} h={h} />
+          <FigureView fig={s.figure} step={step} w={w} h={h} litAt={s.pointsLoop ? litStep : undefined} />
         </Stage>
       </div>
     </Card>
@@ -153,6 +161,7 @@ function Table({ s }: { s: Extract<Slide, { layout: 'table' }> }) {
           ringCol={t.ringCol ?? []}
           logo={!!t.logo}
           bigIcons={t.bigIcons}
+          compact={!!t.compact}
           columns={t.columns.map((c) => ({ label: c.label, weight: c.weight, bare: t.logo === 'bare' && !!c.icon?.startsWith('img:'), icon: c.icon ? <Icon name={c.icon} size={16} /> : undefined }))}
           rows={t.rows.map((r) => ({ icon: r.icon ? <Icon name={r.icon} size={18} /> : undefined, cells: r.cells.map((c, i) => cellNode(c, i)), tones: r.cells.map(cellTone) }))}
         />
@@ -235,7 +244,8 @@ function Screenshot({ s }: { s: Extract<Slide, { layout: 'screenshot' }> }) {
         </div>
         {s.note && (
           <div ref={noteBox}>
-            <NoteBox tone={s.note.tone === 'info' ? colors.brand : colors.accent}>
+            {/* `bg: 'blue'` as on the points layout (Session 19 practical slide 11, 2026-11-27: the key-idea note blue, not orange) */}
+            <NoteBox tone={s.note.tone === 'info' ? colors.brand : colors.accent} bg={s.note.bg === 'blue' ? 'linear-gradient(135deg, #F0F5FF 0%, #DDE8FF 100%)' : undefined} rim={s.note.bg === 'blue' ? '#B9CEFB' : undefined} glow={s.note.bg === 'blue' ? 'rgba(45,99,251,0.45)' : undefined}>
               <Rich text={s.note.text} />
             </NoteBox>
           </div>

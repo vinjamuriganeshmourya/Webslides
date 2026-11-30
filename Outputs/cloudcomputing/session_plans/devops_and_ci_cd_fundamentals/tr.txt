@@ -1,0 +1,624 @@
+Session 22 : DevOps & CI/CD Fundamentals
+
+
+RECAP: Session 21 : Kubernetes in Practice
+       1. Configuration & Secrets: ConfigMaps & Secrets; injecting configuration into pods
+       2. Ingress & Namespaces: Ingress controllers & routing rules; namespaces; resource
+       requests, limits & quotas
+       3. Health & Self-Healing: Liveness, readiness & startup probes
+       4. Rolling Updates & Rollback: Update strategy; surge & unavailability settings;
+       rollback of a bad release
+       5. Managed Kubernetes: EKS, AKS & GKE; provider-managed components; self-
+       managed vs managed trade-offs
+
+Agenda for Today's Session
+       1. DevOps Principles: Culture, collaboration & shared ownership; the development-
+       operations divide
+       2. The Cloud SDLC: Plan, code, build, test, release, deploy, operate & monitor
+       3. Version Control & Git Workflows: Repositories, branches, commits & merges; pull
+       requests & code review; trunk-based vs feature-branch
+       4. Continuous Integration: Build & test on every change; fast feedback; cost of a
+       broken main branch
+       5. Delivery & Artifacts: Continuous delivery vs continuous deployment; build once &
+       promote; dev, staging & production
+
+
+
+--------------------------------------- SECTION 1: 1. DevOps Principles: Culture,
+collaboration & shared ownership; the development-operations divide
+---------------------------------------
+
+Slide 1: What DevOps Culture Means
+Heading: DevOps Culture
+
+Subheading: Shared Ownership Defined
+
+Content:
+
+DevOps is a working culture where the team that writes code also helps run it in production,
+instead of handing it off and walking away. The formal term, DevOps (Development +
+Operations), names this merged way of working.
+
+●​ Collaboration: developers and operations plan releases together
+●​ Shared ownership: dev and ops jointly own production reliability
+●​ Feedback loop: production issues flow straight back to coders
+●​ Automation mindset: manual handoffs replaced by shared pipelines
+
+Analogy: In a group project where everyone gets the same grade, no one says 'my part was
+fine' — just as in DevOps, Dev and Ops share the result, so both work together to make the
+software run well.
+
+Visual Guidance: Two-box diagram: 'Dev' and 'Ops' circles overlapping into one shared
+'DevOps' zone with arrows labelled collaboration and feedback.
+
+Speaker Notes: "Open by asking why a team that only writes code might ship fragile
+software. Stress that DevOps is a culture and set of practices, not a single tool or job title.
+Interviewers often ask to define DevOps in one line — this slide is that line."
+
+
+
+Slide 2: The Dev-Ops Divide
+Heading: Dev Ops Divide
+
+Subheading: Why Teams Split
+
+Content:
+
+Before this culture spread, developers were measured on shipping new features fast, while
+operations staff were measured on keeping systems stable. This gap, known as the
+development-operations divide, pulled the two goals in opposite directions.
+
+●​   Conflicting incentives: speed for developers, stability for operations
+●​   Wall of confusion: code thrown over with no runtime context
+●​   Blame game: outages blamed on 'bad code' or 'bad infra'
+●​   Slow releases: manual handoffs and approvals delayed every deployment
+
+Visual Guidance: Wall icon between a developer figure and an operations figure, with a
+code package stuck mid-throw labelled 'no context passed'.
+
+Speaker Notes: "Explain the 'wall of confusion' as the historical root cause DevOps was
+invented to remove. Mention that this silo problem is the classic interview question: why did
+DevOps emerge. Keep this grounded in the incentive mismatch, not tooling."
+
+
+
+Slide 3: Collaboration In Practice
+Heading: Shared Ownership
+
+Subheading: Practices And Location
+
+Content:
+Shared ownership turns into concrete practice through the principle that teams building a
+service share responsibility for operating and supporting it in production.
+
+●​   Blameless postmortems: incidents reviewed for process, not people
+●​   On-call rotation: developers share production support duty
+●​   Shared dashboards: both teams watch the same metrics
+●​   AWS CodePipeline and CodeDeploy consoles: shared release visibility
+
+Visual Guidance: Single shared dashboard mock-up with both a developer and an
+operations icon looking at the same screen.
+
+Speaker Notes: "Point out that naming CodePipeline here is the real-world anchor, even
+without a live demo. Emphasise blameless postmortems as a frequently asked culture
+question in interviews. Keep this distinct from tooling mechanics, which come later."
+
+
+
+Slide 4: Culture Enables The Pipeline
+Heading: Culture To Pipeline
+
+Subheading: Bridging Forward
+
+Content:
+
+Shared ownership only works once the steps from writing code to running it are defined as
+one continuous flow, not separate handoffs.
+
+●​ Culture sets the goal: one team, one responsibility
+●​ The software delivery lifecycle turns that goal into stages
+●​ Each stage removes one more manual handoff point
+
+Visual Guidance: Arrow leading from the 'shared ownership' circle of slide 1 into a faint
+outline of lifecycle stage boxes.
+
+Speaker Notes: "Close by framing culture as the 'why' before the lifecycle shows the 'how'.
+Ask the class to recall which incentive mismatch caused the divide, as a quick recall check.
+Keep this bridging line short and declarative."
+
+
+
+
+--------------------------------------- SECTION 2: 2. The Cloud SDLC: Plan, code, build,
+test, release, deploy, operate & monitor ---------------------------------------
+
+Slide 5: Cloud SDLC Overview
+Heading: Cloud SDLC Stages
+Subheading: Eight-Stage Pipeline
+
+Content:
+
+Shipping software only works if every change moves through the same sequence of checks,
+from an idea to a running feature; cloud tools and automation help teams move each change
+through this sequence consistently.
+
+Stage                                         What Happens
+Plan                                          Requirements and user stories defined
+                                              before coding
+Code                                          Source written and committed to a
+                                              repository
+Build                                         Source and dependencies compiled into an
+                                              artifact
+Test                                          Automated checks verify the artifact before
+                                              it proceeds
+Release                                       Tested artifact is versioned and marked
+                                              ready
+Deploy                                        Release artifact is pushed to a target
+                                              environment
+Operate                                       Running system is managed in production
+Monitor                                       Metrics and logs watched for problems,
+                                              feeding back into planning
+Visual Guidance: Horizontal pipeline diagram: Plan to Code to Build to Test to Release to
+Deploy to Operate to Monitor, with an arrow looping from Monitor back to Plan.
+
+Speaker Notes: "Point to the looping arrow from Monitor back to Plan to show this is a
+continuous cycle, not a one-time process. A common interview question asks to name the
+SDLC stages in order."
+
+
+
+Slide 6: Plan And Code Stages
+Heading: Plan And Code
+
+Subheading: Defining Work First
+
+Content:
+
+Before any code exists, the plan stage turns a business need into clear requirements and
+user stories, so developers know what to build.
+
+●​   Plan output: backlog items, acceptance criteria, sprint goals
+●​   Code stage: developers write source and commit to a shared repository
+●​   Issue trackers like Jira link each commit to its requirement
+●​   Typical location: source lives in a hosted Git repository, such as GitHub
+Analogy: A construction project needs an architect's blueprint before workers lay a single
+brick — just as the plan stage fixes requirements before the code stage starts building.
+
+Visual Guidance: Icon pair: a blueprint document labelled Plan beside a code-editor
+window labelled Code, with an arrow between them.
+
+Speaker Notes: "Explain the backlog as a prioritised to-do list the plan stage produces, and
+note that a commit hands work from Plan into Code. Interviewers may ask why planning
+counts as its own SDLC stage."
+
+
+
+Slide 7: Build And Test Stages
+Heading: Build And Test
+
+Subheading: Automated Verification
+
+Content:
+
+Once code is committed, the build stage turns it into a single deployable artifact, and the test
+stage runs automated checks on that artifact before anything moves further.
+
+●​   Build: compiles source, resolves dependencies, produces one packaged artifact
+●​   Tests cover unit level logic and integration between components
+●​   A failing test stops the artifact from moving to release
+●​   AWS location: CodeBuild runs the compile and automated-test steps
+
+Visual Guidance: Flow box: Code to Build (gear icon) to Test (checklist icon) to a pass/fail
+fork, with the fail arrow looping back to Code.
+
+Speaker Notes: "Point to the pass/fail fork and stress that an artifact never reaches release
+without passing its tests. A frequent interview question asks what the build stage actually
+produces — one versioned artifact, not just compiled files."
+
+
+
+Slide 8: Release And Deploy Stages
+Heading: Release And Deploy
+
+Subheading: Shipping The Artifact
+
+Content:
+
+A tested artifact still needs two separate steps to reach users: release marks it ready and
+versions it, deploy actually moves it onto a running environment.
+
+●​ Release: tested artifact is tagged, versioned and stored in a registry such as Amazon ECR
+●​ Deploy: the released artifact is installed on servers or containers
+●​ Target environments: development, staging and production, in that order
+●​ AWS location: CodeDeploy automates deployment to EC2, ECS or Lambda
+
+Visual Guidance: Two-step arrow: Artifact to Release (tag icon) to Deploy (server icon) to
+environment boxes labelled Dev, Staging, Production.
+
+Speaker Notes: "Clarify that release and deploy are distinct actions, not synonyms — a
+release can sit ready without being deployed yet. Flag that the dev, staging, production
+sequence shown here returns when delivery and promotion are taught."
+
+
+
+Slide 9: Operate And Monitor Stages
+Heading: Operate And Monitor
+
+Subheading: Running In Production
+
+Content:
+
+Once deployed, the operate stage keeps the live system healthy through scaling and incident
+response, while the monitor stage watches it continuously for trouble.
+
+●​   Operate covers patching, capacity changes and on-call incident response
+●​   Monitor: metrics, logs and alerts track health in real time
+●​   AWS location: CloudWatch collects metrics and triggers alerts
+●​   Monitoring signals feed back into planning, closing the SDLC loop
+
+Visual Guidance: Loop arrow from Monitor (dashboard icon) back to Plan, labelled
+feedback, closing the pipeline diagram.
+
+Speaker Notes: "Point to the feedback arrow and explain that monitoring data becomes
+input for the next planning cycle, not a dead end. Interviewers often ask how monitoring
+differs from operating — operate keeps the system running, monitor tells the team when it
+is not."
+
+
+
+
+--------------------------------------- SECTION 3: 3. Version Control & Git Workflows:
+Repositories, branches, commits & merges; pull requests & code review; trunk-
+based vs feature-branch ---------------------------------------
+
+Slide 11: Version Control Landscape
+Heading: Version Control Landscape
+Subheading: Tracking Code Changes
+
+Content:
+
+Multiple developers editing the same codebase without a system overwrite each other's
+work and lose history. Git, the distributed version-control system nearly all teams use,
+solves this by recording every change as a traceable snapshot.
+
+●​   Repository: the project folder plus its complete change history
+●​   Branches: separate lines of work inside the same repository
+●​   Commits: saved snapshots forming the project's timeline
+●​   Pull requests: reviewed proposals to merge one branch into another
+
+Visual Guidance: Diagram: a repository box branching into two lines (main and feature),
+with commit dots along each, converging back through a pull-request arrow.
+
+Speaker Notes: "Open with the overwritten-work problem before naming Git. Point out that
+GitHub, GitLab and Bitbucket all host repositories built on this same model. Interview angle:
+ask what a repository actually stores besides the current files."
+
+
+
+Slide 12: Commits and Branches
+Heading: Commits And Branches
+
+Subheading: Snapshots And Lines
+
+Content:
+
+A commit is a snapshot of the exact file state at one point, identified by a unique hash. A
+branch is a named, movable pointer to a sequence of commits, letting one line of work
+diverge from another.
+
+●​ HEAD: pointer marking the commit currently being worked on
+●​ main: the default branch holding the stable, deployable codebase
+●​ Branching cost: near-instant, since a branch is only a pointer
+
+Analogy: A commit is like a photograph of the project at one moment, and a branch is a
+separate photo album started to try a new idea without touching the main album — just as a
+Git branch lets commits diverge safely before rejoining the original history.
+
+Visual Guidance: Show a timeline of commit dots on 'main', with a second parallel timeline
+labelled 'feature' branching off and later rejoining.
+
+Speaker Notes: "Stress that a branch is only a pointer, not a copy of all files, which is why
+creating one is instant. Ask: what moves when HEAD switches branches? Mention the
+GitHub branch-switcher dropdown as where this is seen live."
+Slide 13: Merging Code Changes
+Heading: Merging Code Changes
+
+Subheading: Combining Branch Histories
+
+Content:
+
+Once a branch's changes are ready, merging brings them back into another branch, usually
+main. Git either fast-forwards the pointer when histories have not diverged, or creates a
+merge commit joining two separate histories.
+
+●​ Fast-forward merge: target branch had no new commits of its own
+●​ Merge conflict: same lines changed differently, needs manual resolution
+●​ Merge commit: a new commit that joins two diverged branch histories.
+
+Visual Guidance: Two diagrams side by side: a straight-line fast-forward merge, and a
+three-way merge showing two diverging lines joined by a new diamond-shaped commit.
+
+Speaker Notes: "Explain a conflict as Git refusing to guess which change is correct, leaving
+markers in the file for a human decision. Ask: why does rebase rewrite commit history while
+merge does not? Mention that a pull request merge button runs this same merge, or a
+squash or rebase variant of it."
+
+
+
+Slide 14: Pull Requests and Review
+Heading: Pull Requests Review
+
+Subheading: Proposing Merges Safely
+
+Content:
+
+A pull request (PR) asks reviewers to approve a branch's changes before they merge into
+main, turning a merge into a checkpoint instead of a silent action. Code review is that check:
+teammates read the changes to catch bugs and share context before the merge.
+
+●​   Diff view: shows exactly which lines changed, line by line
+●​   Review comments: reviewers flag issues before approving the merge
+●​   Required approvals: a rule blocking merge until reviewers sign off
+●​   Status checks: automated results displayed directly on the request
+
+Visual Guidance: Screenshot-style mock of the GitHub Pull Requests page: diff panel on the
+left, reviewer comments and an approve/request-changes button on the right.
+
+Speaker Notes: "Point to the diff view and the green approve button as the two things
+reviewers actually act on. Explain code review as a second pair of eyes catching bugs and
+sharing context before code reaches main. Interview hook: why block merges on required
+approvals rather than trusting the author?"
+
+
+
+Slide 15: Trunk-Based vs Feature-Branch
+Heading: Two Branching Workflows
+
+Subheading: Trunk vs Feature Branch
+
+Content:
+
+Teams choose a branching workflow to structure how changes move into main; the two
+dominant patterns trade merge frequency against isolation.
+
+Aspect                        Trunk-Based                    Feature-Branch
+Branch lifetime               Hours to a day                 Days to weeks
+Merge frequency               Multiple times daily           Once per completed feature
+Integration risk              Low, conflicts stay small      Higher, large diffs merge
+Best suited for               Frequent releases,             Larger, independent
+                              automated build and test on features
+                              every merge
+●​ Trunk-based needs feature flags to hide incomplete work safely
+●​ Feature-branch isolates risk but delays integration problems
+●​ Short-lived feature branches blend both approaches in practice
+
+Visual Guidance: Two timelines: one with many short branches merging into main almost
+daily (trunk-based), one with a single long branch merging once at the end (feature-branch).
+
+Speaker Notes: "Trunk-based is the pattern most continuous-integration setups assume, so
+flag that connection without defining CI yet. Ask: why does a long-lived feature branch make
+merge conflicts worse over time? Keep this AWS-agnostic since it is a Git workflow choice,
+not a provider feature."
+
+
+
+
+--------------------------------------- SECTION 4: 4. Continuous Integration: Build & test
+on every change; fast feedback; cost of a broken main branch
+---------------------------------------
+
+Slide 17: Why Continuous Integration Exists
+Heading: Why CI Exists
+Subheading: Merge Without Breaking
+
+Content:
+
+A merge pushed without a check can silently break code many developers depend on.
+Continuous Integration (CI) builds and tests every change the moment it is pushed, catching
+problems early.
+
+●​   Triggered automatically by every push or pull request
+●​   Runs an automated build to compile or package code
+●​   Executes the full test suite against the new change
+●​   Common CI tools: GitHub Actions, Jenkins, GitLab CI, AWS CodeBuild
+
+Analogy: A restaurant checks each dish before serving it to customers, rather than waiting
+until the end of the day to discover problems — just as CI builds and tests every code change
+immediately to catch issues early.
+
+Visual Guidance: Diagram: a push arrow entering a CI server box, branching into build and
+test icons, feeding back a checkmark or cross to the developer.
+
+Speaker Notes: "Explain CI as an automatic check on every push, not an end-of-day review.
+Point to GitHub Actions as where this pipeline is configured. Exam hook: CI means build and
+test triggered on every commit."
+
+
+
+Slide 18: The Build-Test Loop
+Heading: Build Test Loop
+
+Subheading: On Every Change
+
+Content:
+
+Each commit triggers the loop on its own, so a developer learns within minutes whether a
+change broke something, while the code is still fresh.
+
+●​   Checkout: CI server pulls the exact commit pushed
+●​   Build: code compiled or dependencies installed fresh
+●​   Unit tests run first, since they are fast and isolated
+●​   Result posted directly on the pull request as pass or fail
+●​   Fast feedback: CI results reach the developer in minutes, not hours, so bugs are fixed
+     while the change is fresh
+
+Visual Guidance: Linear flow diagram: Checkout to Build to Test to a pass/fail badge on the
+pull request, with a clock icon marking minutes.
+Speaker Notes: "Stress that fast feedback means catching a bug in minutes rather than
+weeks later during release testing. Point out the pass/fail badge shown on a pull request.
+Exam hook: fast feedback shortens the gap between introducing and detecting a bug."
+
+
+
+Slide 19: Cost of a Broken Main Branch
+Heading: Cost of Broken Main
+
+Subheading: Why It Matters
+
+Content:
+
+A failing main branch blocks every teammate who branches from or merges into it, turning
+one bad change into a team-wide stoppage.
+
+●​   Every teammate pulling main inherits the broken code
+●​   Deployments pause until the breakage is resolved
+●​   Teams fix-forward or revert to limit the blast radius
+●​   Branch protection rules require CI to pass before merge
+●​   Visible on GitHub Actions as a failing status check
+
+A passing build only confirms the code compiles and passes its automated tests; moving that
+verified artifact onward into delivery is the next concern.
+
+Visual Guidance: Diagram: a red broken main branch bar blocking several developer
+branches from merging, with a red-cross CI badge beside it.
+
+Speaker Notes: "Emphasise that a broken main branch is costly because it stops the whole
+team, not just one developer. Point to the red cross on a GitHub Actions check as the visible
+signal. Exam hook: why branch protection ties merge ability to a passing CI run."
+
+
+
+
+--------------------------------------- SECTION 5: 5. Delivery & Artifacts: Continuous
+delivery vs continuous deployment; build once & promote; dev, staging &
+production ---------------------------------------
+
+Slide 20: Delivery and Deployment After Integration
+Heading: Delivery And Deployment
+
+Subheading: From Build To Release
+
+Content:
+Continuous Integration confirms every change builds and passes tests; what happens after
+that merge decides when and how the change actually reaches users.
+
+●​   Continuous delivery: code always release-ready, release needs manual trigger
+●​   Continuous deployment: every passing change auto-releases to production
+●​   Build once: one artifact built once, never rebuilt per environment
+●​   Promotion: the same artifact moves through dev, staging and production
+
+Visual Guidance: Diagram: one artifact box moving left to right through Dev, Staging,
+Production labels, with a gate icon between Staging and Production.
+
+Speaker Notes: "Frame this as the stage right after CI's build-and-test gate passes. Point out
+the four terms on screen as the section map. Flag the interview trap: both continuous
+delivery and continuous deployment abbreviate to CD."
+
+
+
+Slide 21: Continuous Delivery Versus Continuous Deployment
+Heading: Delivery Vs Deployment
+
+Subheading: Automatic Vs Manual
+
+Content:
+
+Continuous delivery, CD, packages every tested change for release but keeps a human
+approval gate; continuous deployment, also called CD, removes that gate and releases
+automatically the moment tests pass.
+
+●​   Delivery: release decision stays manual, triggered on demand
+●​   Deployment: release triggered automatically, no human in the loop
+●​   Both require the same passing automated test suite first
+●​   Deployment suits mature pipelines with strong automated test coverage
+
+●​ Release frequency: delivery releases on demand; deployment releases several times a
+   day
+
+●​ Pipeline set-up: delivery adds a manual approval stage; deployment has none
+
+Analogy: A software update is prepared and tested before reaching users. In continuous
+delivery, it waits for a person's approval before going live; in continuous deployment, it goes
+live automatically after passing all tests — just as the difference is whether a human
+approves the release or the pipeline handles it automatically.
+
+Visual Guidance: Diagram: two parallel pipelines side by side; one shows a manual
+approval icon before production, the other flows straight through.
+Speaker Notes: "Stress that the automated steps before this point are identical; only the
+final gate differs. Ask: why would a team choose to keep the manual gate even with full test
+coverage? Mention compliance or customer-facing risk as the usual answer."
+
+
+
+
+Slide 23: Build Once and Promote the Artifact
+Heading: Build Once Promote
+
+Subheading: Same Artifact Everywhere
+
+Content:
+
+Rebuilding code separately for each environment risks a staging-only quirk slipping into
+production. Build once and promote avoids this by compiling a single artifact carried
+unchanged through every stage.
+
+●​ Artifact built once, tagged with a unique version such as app:a1b2c3d that is never
+   reused
+●​ Same binary or container image tested in staging, then promoted
+●​ Promotion copies the artifact forward with no recompilation
+●​ Stored in a repository, for example Amazon S3 or ECR
+●​ Environment differences, such as URLs and credentials, come from external
+   configuration, not a rebuild
+●​ Guarantees the code tested is exactly the code released
+
+Visual Guidance: Diagram: a single artifact box with an unbroken arrow passing through
+Dev, Staging and Production, label unchanged throughout.
+
+Speaker Notes: "Point to the artifact box staying identical across every stage, nothing
+rebuilt in between. Say plainly: rebuilding per environment can silently produce a different
+binary than what was tested. Exam hook: ask why build-once-promote matters for
+reproducible releases."
+
+
+
+Slide 24: Dev, Staging and Production Roles
+Heading: Dev Staging Production
+
+Subheading: Environment Pipeline Roles
+
+Content:
+
+Each environment plays a distinct role in catching problems before customers do, so an
+artifact earns its way to production only by passing through every stage in order.
+●​   Dev: integration testing, frequent deploys, lowest stability requirement
+●​   Staging: mirrors production configuration, final verification before release
+●​   Production: serves real users, promotion gated by approval or tests
+●​   AWS CodePipeline models each environment as a separate pipeline stage
+
+Visual Guidance: Diagram: three connected boxes labelled Dev, Staging, Production with
+arrows and a promotion-gate icon between Staging and Production.
+
+Speaker Notes: "Name the CodePipeline console as where these stages are literally
+configured, one after another. Point to the gate between staging and production as the same
+approval step from the earlier slide. Exam hook: ask why staging must mirror production
+configuration closely."
+
+
+
+Key Takeaways
+        1. DevOps Principles: Culture, collaboration & shared ownership; the development-
+        operations divide
+        2. The Cloud SDLC: Plan, code, build, test, release, deploy, operate & monitor
+        3. Version Control & Git Workflows: Repositories, branches, commits & merges; pull
+        requests & code review; trunk-based vs feature-branch
+        4. Continuous Integration: Build & test on every change; fast feedback; cost of a
+        broken main branch
+        5. Delivery & Artifacts: Continuous delivery vs continuous deployment; build once &
+        promote; dev, staging & production
+
+
+
+Upcoming Session : CI/CD Pipelines in Practice
+
+                               Thank You | All the Best
+

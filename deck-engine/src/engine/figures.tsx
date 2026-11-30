@@ -26,7 +26,7 @@ export function figureSteps(f: Figure): number {
   return typeof p?.steps === 'number' ? p.steps : 0
 }
 
-export function FigureView({ fig, step, w, h }: { fig: Figure; step: number; w?: number; h?: number }): ReactNode {
+export function FigureView({ fig, step, w, h, litAt }: { fig: Figure; step: number; w?: number; h?: number; litAt?: number }): ReactNode {
   switch (fig.type) {
     case 'diagram':
       return <Diagram spec={fig} step={step} />
@@ -50,7 +50,7 @@ export function FigureView({ fig, step, w, h }: { fig: Figure; step: number; w?:
     case 'custom': {
       const C = (customFigures as Record<string, ComponentType<Record<string, unknown>>>)[fig.name]
       if (!C) throw new Error(`[deck] no custom figure "${fig.name}" in custom/index.tsx`)
-      return <C step={step} w={w} h={h} {...(fig.props ?? {})} />
+      return <C step={step} w={w} h={h} {...(litAt !== undefined ? { litAt } : {})} {...(fig.props ?? {})} />
     }
   }
 }

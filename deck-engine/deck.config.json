@@ -1,8 +1,8 @@
 {
-  "name": "serverless_computing",
-  "title": "Serverless Computing",
-  "htmlName": "serverless-computing",
-  "slideCount": 50,
+  "name": "building_with_containers",
+  "title": "Building with Containers",
+  "htmlName": "building-with-containers",
+  "slideCount": 56,
   "devPort": 5290,
-  "deckDir": "/home/nxtwave/Desktop/webslides/Outputdecks/cloudcomputing/serverless_computing"
+  "deckDir": "/home/nxtwave/Desktop/webslides/Outputdecks/cloudcomputing/building_with_containers"
 }

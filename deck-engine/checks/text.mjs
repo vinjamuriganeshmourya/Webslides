@@ -52,6 +52,10 @@ export function capitals() {
     const toks = text.split(' ')
     if (ALLOW.has(toks[0].toLowerCase())) continue
     if (idLike(toks[0])) continue
+    /* product names and commands whose own form is lower case (R8.4: identifiers keep their form; Session 20, 2026-11-23;
+       kubelet, kubectl, rollout: Session 21, TR sentences that open on the component or the command; main: Session 22, the Git
+       branch name opening TR 12's point) */
+    if (/^(etcd|containerd|iptables|kubelet|kubectl|rollout|main)$/.test(toks[0].replace(/[:,]$/, ''))) continue
     if (/^(docker|git|npm|npx|pip|python3?|cd|ls|mkdir|kubectl|aws|curl|sudo|apt|cat|echo|ssh|ping|node|cp|mv|rm|touch|chmod|nano|vim|systemctl|terraform|helm)$/.test(toks[0]) && (toks.length > 1) && (/\s-/.test(text) || toks.length <= 4)) continue
     if (toks.length === 1) warns.push(text.slice(0, 40))
     else fails.push(text.slice(0, 46))
@@ -64,7 +68,7 @@ export function titleCase() {
   if (!section) return { warns: [], chips: 0 }
   const MONO = /mono|courier|consolas|menlo|code/i
   const SMALL = new Set(['a', 'an', 'the', 'and', 'but', 'or', 'nor', 'in', 'on', 'at', 'of', 'to', 'for', 'by', 'as', 'when', 'not', 'vs', 'via', 'per'])
-  const idLike = (t) => /[0-9_/@#()\\.]/.test(t) || /[a-z][A-Z]/.test(t) || t === '&'
+  const idLike = (t) => /[0-9_/@#()\\.]/.test(t) || /[a-z][A-Z]/.test(t) || t === '&' || /^(etcd|containerd|iptables|kubectl)$/.test(t)
   const visible = (el) => {
     for (let e = el; e && e !== document.body; e = e.parentElement) {
       const cs = getComputedStyle(e)
