@@ -394,25 +394,41 @@ export function ThreeStage({ w, h, step, setup, holdT = 6, className, style, siz
       The bitmap is sized to the canvas's real device pixels (zoom x devicePixelRatio), never below 2x (supersampling
       on small screens), capped at 4K-class pixel counts, and re-sized when the window or fullscreen changes it.
     */
+    /*
+      AN EXACT 2:1 SUPERSAMPLE (Session 27 review, 2026-12-07: "pixelated edge from shoulder to wrist"). The bitmap
+      used to be max(2, device px) slide px wide: on a 1600-wide window (1.25 device px a slide px) that is 940 px
+      shown at 588, 1.6:1, and on 1080p 2:1.33. The browser shrinks a canvas by sampling it, not by averaging, so at a
+      ratio that is not a whole number it skips the very pixels MSAA had blended, and every long, low-contrast edge (a
+      light arm against a light wall) came back as a one-pixel staircase. Below 2 device px a slide px the bitmap is
+      now exactly twice the canvas's device pixels (every screen pixel the average of 2x2), at or above it exactly the
+      device pixels (MSAA alone, the screen already dense); still capped at 4K-class pixel counts.
+      The people's frames are NOT built bigger for it: `texDens`, the old density, still sizes them (the frame queue's
+      cost on a classroom PC is unchanged; their texels per screen pixel are what they were).
+    */
     const MAX_PX = STAGE_MAX_PX
     const screen = sizing === 'screen'
+    const devicePer = () => {
+      const r = cv.getBoundingClientRect()
+      const zoom = Math.max(r.width / w || 0, (cv as unknown as { currentCSSZoom?: number }).currentCSSZoom ?? 0, 1)
+      return zoom * (window.devicePixelRatio || 1)
+    }
+    const capped = (k: number) => (w * h * k * k > MAX_PX ? Math.sqrt(MAX_PX / (w * h)) : k)
     const density = screen
       ? () => screenDensity(cv, w, h)
       : () => {
-          const r = cv.getBoundingClientRect()
-          const zoom = Math.max(r.width / w || 0, (cv as unknown as { currentCSSZoom?: number }).currentCSSZoom ?? 0, 1)
-          let k = Math.max(2, Math.min(4, zoom * (window.devicePixelRatio || 1)))
-          if (w * h * k * k > MAX_PX) k = Math.sqrt(MAX_PX / (w * h))
-          return k
+          const d = devicePer()
+          return capped(d < 2 ? 2 * d : Math.min(4, d))
         }
+    const texDensity = screen ? density : () => capped(Math.max(2, Math.min(4, devicePer())))
     let dens = dens0 ?? density()
+    let texDens = screen ? dens : texDensity()
     const fit = () => surface.resize(Math.round(w * dens), Math.round(h * dens))
     fit()
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 200)
     let redrawHeld = () => {}
     let update: Update
-    stageNow = { density: dens, h, redraw: () => redrawHeld(), cameraReady: false }
+    stageNow = { density: texDens, h, redraw: () => redrawHeld(), cameraReady: false }
     try {
       update = setup({ scene, camera, w, h, redraw: () => redrawHeld() })
     } catch (e) {
@@ -426,6 +442,7 @@ export function ThreeStage({ w, h, step, setup, holdT = 6, className, style, siz
       const k = density()
       if (Math.abs(k - dens) / dens > (screen ? 0.04 : 0.05)) {
         dens = k
+        texDens = screen ? k : texDensity()
         fit()
         if (screen && held) redrawHeld()
       }
@@ -441,7 +458,7 @@ export function ThreeStage({ w, h, step, setup, holdT = 6, className, style, siz
         }
       }
       drawing = surface.gl
-      stageNow = { density: dens, h, redraw: () => redrawHeld(), cameraReady: screen || drawn }
+      stageNow = { density: texDens, h, redraw: () => redrawHeld(), cameraReady: screen || drawn }
       /* a screen-sized sprite projects itself through the camera inside `update`: the camera's matrices are current */
       if (screen) camera.updateMatrixWorld()
       try {
@@ -670,6 +687,10 @@ export function person(o: { skin?: string; hair?: string; top?: string; bottom?:
  *  - THE SWAP. Changing `material.map` to another texture of the same kind needs no `needsUpdate`; setting it made
  *    three.js work out the material's program again on every frame change of every character.
  */
+/** premultiplied blending, for a material drawing a person's frame (uploaded premultiplied: see `soft` in castSprite) */
+const PREMUL = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor } as const
+/** the options a session's own material drawing a person's frame needs (a `frontArms` overlay): soft edge, premultiplied */
+export const CAST_SOFT = { transparent: true, alphaTest: 0.16, depthWrite: false, ...PREMUL } as const
 export const CAST_IDLE = { breath: true, blink: true, saccades: true, sway: false, liveliness: 0.6 }
 export function castClip(name: string, start: number, gesture = true) {
   const action = gesture ? ACTIONS[name] : EXPRESSIONS[name]
@@ -848,12 +869,37 @@ export function castSprite(o: {
   let builtPx = 0
 
   const blank = new THREE.Texture()
-  const m = new THREE.MeshBasicMaterial({ map: blank, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, toneMapped: false })
+  /*
+    SOFT EDGES (Session 27 review, 2026-12-07, slide 7: "pixelated edge from shoulder to wrist ... fix in other analogies
+    too"). A person used to be ONE plane cut out of the frame picture by `alphaTest: 0.35`: every pixel in or out whole.
+    The picture's own edge fades over many pixels (down her arm, one column over ~11 rows), and the cut turned that fade
+    into one-pixel jumps, a saw-tooth along every long light edge (an arm against a pale wall). MSAA, alpha-to-coverage
+    and an exact 2:1 canvas only softened each jump a little. Now TWO draws of the same plane and the same frame:
+      `m`    depth only (no colour), the solid inside (alpha >= 0.5): furniture in front still hides the person, a person
+             or a prop behind still disappears behind them, exactly as before;
+      `soft` the picture itself, blended with its own alpha (from 0.16, below which is only the faint contact shadow the
+             rig draws past an arm, which the old cut also dropped), not writing depth, drawn where nothing nearer is.
+    The frame is uploaded premultiplied (`premultiplyAlpha`), so filtering never pulls the empty pixels' black into the
+    edge; `soft` blends it as premultiplied (`PREMUL`: ONE, ONE_MINUS_SRC_ALPHA; NOT three's `premultipliedAlpha`, which
+    multiplies by alpha again in the shader and darkens the edge). A session's own material that reuses the frame (a
+    `frontArms` overlay) spreads `CAST_SOFT` into its options; to fade such a material, scale its `color` with its
+    `opacity` (premultiplied colour is not faded by opacity alone).
+  */
+  const m = new THREE.MeshBasicMaterial({ map: blank, alphaTest: 0.5, colorWrite: false, side: THREE.DoubleSide, toneMapped: false })
+  const soft = new THREE.MeshBasicMaterial({ map: blank, transparent: true, alphaTest: 0.16, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...PREMUL })
+  /** both draws show the same frame */
+  const setMap = (t: THREE.Texture | null) => {
+    m.map = t
+    soft.map = t
+  }
   /* the rig's 400 x 600 box, scaled so the figure's height is `height` (the drawn body fills ~0.93 of the box) */
   const H = o.height / 0.93
   const geo = new THREE.PlaneGeometry(H * aspect, H)
   geo.translate(0, H / 2, 0)
   const plane = new THREE.Mesh(geo, m)
+  /* the colour draw rides on the plane: same place, same turn to the camera, shown and hidden with it */
+  const face = new THREE.Mesh(geo, soft)
+  plane.add(face)
   plane.visible = false
   const root = new THREE.Group()
   root.add(plane)
@@ -919,7 +965,7 @@ export function castSprite(o: {
       next = null
       builtPx = g.px
       if (old) release(old)
-      m.map = pick(g, Math.max(0, wantK)) ?? blank
+      setMap(pick(g, Math.max(0, wantK)) ?? blank)
     }
     if (t) {
       stageRedraw()
@@ -998,6 +1044,8 @@ export function castSprite(o: {
         c.height = g.ph
         c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
         const tx = new THREE.CanvasTexture(c)
+        /* premultiplied: the soft draw's edge never filters in the empty pixels' black (see `soft`) */
+        tx.premultiplyAlpha = true
         tx.colorSpace = THREE.SRGBColorSpace
         tx.anisotropy = 8
         /*
@@ -1033,7 +1081,7 @@ export function castSprite(o: {
     next = null
     builtPx = 0
     cur = size ? { ...frameSet(0), px: size, ph: Math.round(size / aspect) } : null
-    m.map = blank
+    setMap(blank)
     plane.visible = false
     if (!dead) works.add(work)
   }
@@ -1087,7 +1135,7 @@ export function castSprite(o: {
     if (filling) {
       release(cur!)
       cur = frameSet(need)
-      m.map = blank
+      setMap(blank)
       plane.visible = false
     } else {
       next = frameSet(need)
@@ -1106,7 +1154,8 @@ export function castSprite(o: {
       drop(img)
       done(0)
     }
-    m.map = null
+    setMap(null)
+    soft.dispose()
     if (cur) release(cur)
     if (next) release(next)
     blank.dispose()
@@ -1131,7 +1180,7 @@ export function castSprite(o: {
       if (adaptive) adapt(camera)
       if (works.has(work)) wake()
       const tx = cur ? pick(cur, k) : null
-      if (tx && m.map !== tx) m.map = tx
+      if (tx && m.map !== tx) setMap(tx)
       if (o.billboard !== false) {
         camera.getWorldPosition(camPos)
         root.worldToLocal(camPos)

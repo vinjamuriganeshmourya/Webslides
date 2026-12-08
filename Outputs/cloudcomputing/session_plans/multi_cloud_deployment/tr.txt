@@ -1,0 +1,500 @@
+Session 27 : Multi-Platform Deployment
+
+
+RECAP: Session 26 : Deployment Strategies & Rollback
+        1. Deployment Strategies: Recreate, rolling, blue-green & canary; trade-offs: risk,
+        cost, complexity & rollback speed
+        2. Blue-Green Deployment: Parallel environments; traffic switching; instant rollback
+        3. Canary & Progressive Delivery: Gradual traffic shift; metrics-based promotion;
+        feature flags
+        4. Rollback & Recovery: Detecting a bad release; automated rollback triggers
+        5. Environments & Lifecycle: Dev to staging to production promotion; per-
+        environment configuration; versioning & decommissioning
+
+Agenda for Today's Session
+        1. Portability & Lock-In: Vendor lock-in; negotiating position; regulatory drivers
+        2. Service Mapping Across Providers: Compute, storage, networking, database &
+        identity equivalents in AWS, Azure & GCP
+        3. Deploying the Same Workload Elsewhere: Portable vs provider-specific
+        components; containers & IaC as portability layers
+        4. Degrees of Lock-In: Low: containers & open standards; high: proprietary managed
+        services & provider APIs
+        5. Multi-Cloud Patterns & Provider Choice: Active-active & active-passive; workload
+        placement; criteria: services, price, regions, compliance & skills
+
+
+
+--------------------------------------- SECTION 1: 1. Portability & Lock-In: Vendor lock-in;
+negotiating position; regulatory drivers ---------------------------------------
+
+Slide 1: Portability Counters Vendor Lock-In
+Heading: Portability Vs Lock-In
+
+Subheading: Setting The Map
+
+Content:
+
+Portability is the deliberate design choice that keeps switching cost low enough to negotiate
+from strength or satisfy a regulator's demand (legal requirement). Vendor lock-in (being so
+tied to one provider that leaving is costly) is the problem it counters.
+
+●​ Negotiating position:
+●​ Regulatory drivers:
+●​ Technical layer:
+Analogy: A document saved in a standard format like PDF can be opened using different
+applications. Similarly, a workload built using open standards can be moved between cloud
+providers with less rework.
+
+Visual Guidance: Three labelled boxes — Negotiating Position, Regulatory Drivers,
+Technical Portability — with arrows converging into one centre label, Portability.
+
+Speaker Notes: "Frame portability as the counterweight to lock-in's switching cost. Use the
+mobile-number-porting hook to make the idea concrete. Exam angle: ask what design choice
+reduces switching cost before a contract is signed."
+
+
+
+Slide 2: How Portability Buys Negotiating Power
+Heading: Negotiating Leverage
+
+Subheading: Exit Threat Value
+
+Content:
+
+A credible ability to leave changes contract terms before signing, not after — a customer
+who cannot leave loses pricing power at renewal.
+
+●​ Multi-sourcing (using more than one provider) wins better discounts and stronger SLA
+   (uptime promise) terms
+●​ Migration cost (rebuild effort, data transfer and retraining) sets the exit price
+●​ Renewal leverage shrinks once migration cost exceeds the price hike
+●​ Open standards keep this leverage credible, not just theoretical
+
+Visual Guidance: Two bars side by side: renewal price for a locked-in customer versus a
+portable one, the second noticeably lower.
+
+Speaker Notes: "Explain negotiating position as the business payoff of technical portability.
+Point to the two bars to show why providers compete harder for a customer who can leave.
+Interview hook: ask why CIOs insist on multi-cloud-capable contracts even while running
+single-cloud today."
+
+
+
+Slide 3: Regulation Forces Provider Choice
+Heading: Regulatory Drivers
+
+Subheading: Compliance Forces Choice
+
+Content:
+Certain workloads cannot sit wherever compute is cheapest, because data residency and
+sovereignty rules (residency: where data is stored; sovereignty: whose laws govern it) name
+the exact country or region a provider must operate in.
+
+●​   Some residency laws keep certain data in-country
+●​   Government workloads often mandate a government-certified cloud region
+●​   Sector rules in finance and healthcare add extra hosting constraints
+●​   Multi-region or multi-cloud design satisfies overlapping regulations together
+
+Visual Guidance: World map icon with region-locked data pins over two labelled zones,
+showing data confined inside each border.
+
+Speaker Notes: "Name regulations such as GDPR and the DPDP Act as the source of these
+residency rules without re-explaining them. Give the example of a bank required to keep
+customer records inside the country. Exam hook: ask why a firm might run multi-cloud
+purely for compliance, not resilience."
+
+
+
+--------------------------------------- SECTION 2: 2. Service Mapping Across Providers:
+Compute, storage, networking, database & identity equivalents in AWS, Azure &
+GCP ---------------------------------------
+
+Slide 4: Identity Equivalents Across Clouds
+Heading: Identity Equivalents
+
+Subheading: Who Can Access What
+
+Content:
+
+Identity and access management (IAM) is the service that decides which user or application
+may act on which resource; AWS IAM, Microsoft Entra ID (formerly Azure Active Directory)
+and Google Cloud IAM are the three providers' versions of this same control point.
+
+●​ AWS IAM: policies attached to users, groups and roles
+●​ Microsoft Entra ID: users, groups and sign-in; Azure role-based access control (RBAC)
+   assigns what they may do
+●​ Cloud IAM: roles bound to accounts on specific resources
+●​ All three deny access by default (no access unless granted)
+
+Analogy: A multi-branch gym issues one membership card that opens every branch gate but
+only the lockers that member paid for — just as a cloud identity service grants one
+credential rights scoped to specific resources, not blanket access.
+
+Visual Guidance: Three provider logos each pointing into a single central box labelled
+'access decision', named IAM, Entra ID and Cloud IAM respectively.
+Speaker Notes: "Mention that Entra ID is simply the renamed Azure Active Directory, so the
+concept is not new, only the label is. Point to the central access-decision box to show all
+three ask the same question. Interviewers often ask to map an AWS IAM role to its Azure or
+GCP equivalent."
+
+
+
+Slide 5: Full Service Mapping Table
+Heading: Full Service Map
+
+Subheading: AWS Azure GCP Table
+
+Content:
+
+Without a single reference naming every equivalent, a team cannot tell whether a workload
+built on one provider's console can even be rebuilt on another.
+
+Category                AWS                  Azure                  GCP
+Virtual machine         EC2                  Virtual Machines       Compute Engine
+Serverless compute      Lambda               Azure Functions        Cloud Run functions
+Object storage          S3                   Blob Storage           Cloud Storage
+Relational database     RDS                  Azure SQL Database     Cloud SQL
+NoSQL database          DynamoDB             Cosmos DB              Firestore
+Virtual network         VPC                  Virtual Network        VPC
+                                             (VNet)
+Load balancer         Elastic Load           Azure Load Balancer     Cloud Load
+                      Balancing                                      Balancing
+Identity service      IAM                    Microsoft Entra ID      Cloud IAM
+Visual Guidance: Full-width eight-row table, one column per provider; highlight the
+serverless compute and identity rows as the material added this session.
+
+Speaker Notes: "Treat this as the single reference row set worth screenshotting for
+revision; most rows confirm names already seen in Session 11; only the serverless and
+identity rows are new. Expect an interview question naming one cell and asking for the
+other two providers' equivalents."
+
+
+
+--------------------------------------- SECTION 3: 3. Deploying the Same Workload
+Elsewhere: Portable vs provider-specific components; containers & IaC as
+portability layers ---------------------------------------
+
+Slide 6: What Moves Across Clouds
+Heading: Portability Landscape
+
+Subheading: Portable Vs Locked Parts
+Content:
+
+A workload built entirely on one provider's proprietary services cannot simply be copied
+elsewhere; only the parts built on open standards travel with it.
+
+●​ Portable: container images, open-source databases, IaC workflow
+●​ Provider-specific: managed triggers (auto-start events), proprietary APIs (provider-only
+   interfaces), platform identity models
+
+Visual Guidance: Diagram: workload box splits into two streams — 'Portable' (container,
+IaC icon) flowing across three cloud logos; 'Provider-Specific' (API icon) stuck inside one
+cloud logo.
+
+Speaker Notes: "Frame this as the map before the detail: two kinds of pieces, one that
+moves and one that does not. Ask which category a Lambda trigger falls into. Point to the
+diagram's locked API icon."
+
+
+
+Slide 7: Containers As A Portability Layer
+Heading: Containers Portability
+
+Subheading: Same Image Anywhere
+
+Content:
+
+A container image built to the Open Container Initiative (OCI) image spec (shared image
+rules) can run on any cloud's container service that supports a compatible runtime, OS, and
+CPU architecture.
+
+●​ Same OCI image runs on Amazon ECS/EKS, Azure AKS and Google GKE
+●​ Each provider keeps its own registry: ECR, Azure Container Registry, Artifact Registry
+●​ Kubernetes manifests (files describing how the app runs) also stay provider-neutral,
+   unlike AWS-only ECS task definitions
+●​ Cluster networking, load balancer, storage-class (disk type) and identity settings stay
+   provider-specific
+
+Analogy: A SIM card built to a common network standard works in any phone that supports
+it, regardless of brand — just as an OCI-standard container image runs on any provider's
+container runtime.
+
+Visual Guidance: One container image icon with arrows fanning out to three logos: ECS/
+EKS, AKS, GKE, each labelled with its registry name underneath.
+
+Speaker Notes: "Stress that the new point is cross-provider portability, not image building.
+Point to the fan-out arrows when naming each provider's registry. Interview hook: ask why
+the registry name changes but the image format does not."
+Slide 8: IaC As A Portability Layer
+Heading: IaC Portability
+
+Subheading: Workflow Across Providers
+
+Content:
+
+Terraform is declarative (describes the end state, not the steps). Its language and workflow
+work on any cloud, but resource types differ per provider, so templates are rewritten, not
+just retargeted.
+
+●​ Provider block changes: "aws" becomes "azurerm" or "google"
+●​ Resource types change too: aws_instance becomes azurerm_linux_virtual_machine or
+   google_compute_instance, with different arguments
+●​ What carries over: the HCL language, variables, outputs and the init, plan and apply
+   workflow
+●​ Wrapper modules can hide some differences, but each cloud still needs its own
+   implementation underneath
+
+Analogy: Writing in the same grammar in every country: sentence structure stays the same
+but the local vocabulary must be learned — just as Terraform keeps its syntax across clouds
+while each cloud has its own resource names.
+
+Visual Guidance: Side-by-side code card: an aws_instance block next to an
+azurerm_linux_virtual_machine block, the HCL structure identical while the resource type
+and arguments are highlighted as different.
+
+Speaker Notes: "Stress that the new angle is what carries over to another cloud: the
+language and workflow, not the resource blocks. Point to the highlighted differences. Exam
+hook: ask which parts of a Terraform configuration can be reused unchanged on another
+cloud."
+
+
+
+Slide 9: Tracing A Cross-Cloud Redeploy
+Heading: Redeploy Traced
+
+Subheading: AWS To Azure Case
+
+Content:
+
+A containerised order-processing service, image "orders-api:1.3.0", is moved from an AWS
+EKS cluster to Azure AKS to show exactly where the portability layers hold and where they
+break.
+●​ Image "orders-api:1.3.0" pulled from ECR, pushed unchanged to Azure Container
+   Registry
+●​ Terraform block "aws_eks_cluster" is replaced by "azurerm_kubernetes_cluster"
+●​ Existing Kubernetes manifests apply to AKS with little or no rewrite
+●​ DynamoDB SDK calls, queries and data model must be rewritten for Cosmos DB
+
+Visual Guidance: Flow diagram: image + manifests move straight across to AKS; a red break
+icon sits on the DynamoDB-to-CosmosDB line to mark the one piece that does not move.
+
+Speaker Notes: "Walk the four steps in order and pause on the broken line — that is the
+provider-specific cost of the move. Point to the red break icon when discussing the database
+call. Interview hook: ask which of the four steps would still work if the app used RDS
+PostgreSQL instead."
+
+
+
+--------------------------------------- SECTION 4: 4. Degrees of Lock-In: Low: containers
+& open standards; high: proprietary managed services & provider APIs
+---------------------------------------
+
+Slide 10: The Lock-In Spectrum
+Heading: Lock-In Spectrum
+
+Subheading: Low To High Ends
+
+Content:
+
+Not every provider dependency costs the same to undo. Lock-in runs on a spectrum, judged
+by how hard a workload is to move to another provider.
+
+●​ Application programming interface (API) surface: how much code calls provider-only
+   methods
+●​ Data format: open, portable format versus a provider-specific structure
+●​ Substitutability: an open-source or multi-provider equivalent exists elsewhere
+●​ Switching cost: rework effort, downtime and exit fees combined
+
+Visual Guidance: Horizontal spectrum bar: left end labelled Low Lock-In (containers, open
+standards), right end High Lock-In (proprietary managed services, provider APIs); four
+criteria named in a legend beside the bar.
+
+Speaker Notes: "Frame lock-in as a spectrum, not a yes/no label, before naming either end.
+Point to the bar and ask which criterion matters most for a given workload. Interview angle:
+ask how lock-in risk might be measured before adopting a service."
+Slide 11: Containers And Open Standards
+Heading: Low Lock-In End
+
+Subheading: Containers Open Standards
+
+Content:
+
+At the low end, a workload is built on specifications no single provider owns, so the same
+artifact or configuration moves to another cloud with minimal changes.
+
+●​ The core Kubernetes API is the same on EKS, AKS and GKE
+●​ Open-source database engines (PostgreSQL, MySQL) run self-managed on any provider
+●​ Standard protocols (HTTP, gRPC) keep application code independent of the host cloud
+
+Visual Guidance: Icon row: container image, Kubernetes logo, open database engine,
+HTTP/gRPC icon — each with a small arrow fanning out to three generic cloud icons to
+show it runs on any of them.
+
+Speaker Notes: "Explain that low lock-in comes from building on a specification rather than
+a vendor's engine. Point to the Kubernetes icon and note the same cluster definition deploys
+on any managed Kubernetes service. Exam hook: ask for two examples of open-standard
+building blocks."
+
+
+
+Slide 12: Proprietary APIs And The Switching Cost
+Heading: High Lock-In End
+
+Subheading: Proprietary Managed APIs
+
+Content:
+
+At the high end, a workload calls a provider's own API or data model with no direct
+equivalent elsewhere, so leaving means rewriting, not redeploying. Egress fees (data-out
+charges) add to the migration bill, though some providers waive them for customers leaving
+entirely.
+
+Dimension                      Low Lock-In                 High Lock-In
+Example services               Containers, Kubernetes,     Lambda event triggers,
+                               open databases              DynamoDB's API
+Rework to migrate              Redeploy same artifact      Rewrite application logic
+                               elsewhere                   and data model
+Exit cost                      Mainly re-testing effort    Rewrite cost plus any data
+                                                           transfer fees
+Why chosen anyway            Portability valued over       Faster delivery, less
+                             convenience                   undifferentiated work
+This spectrum decides which workloads suit a multi-provider strategy.
+Visual Guidance: Four-row comparison table already specified; shade the High Lock-In
+column in a warmer colour to visually mark higher risk.
+
+Speaker Notes: "Walk the table row by row, pointing at the Example row first to ground
+each end in a real AWS service. Stress that data transfer charges, where they apply, add an
+exit bill on top of the exit effort. Interview hook: ask why a team might still accept high lock-
+in for a managed service."
+
+
+
+
+--------------------------------------- SECTION 5: 5. Multi-Cloud Patterns & Provider
+Choice: Active-active & active-passive; workload placement; criteria: services,
+price, regions, compliance & skills ---------------------------------------
+
+Slide 13: Active-Active Deployment Explained
+Heading: Active-Active Pattern
+
+Subheading: Simultaneous Live Traffic
+
+Content:
+
+Running identical copies of a workload on two providers at once, with both serving users
+continuously, is called active-active deployment — neither side sits idle waiting for a failure.
+
+●​ Traffic split by DNS or a global load balancer across providers
+●​ Both environments handle real user requests at all times
+●​ One provider's failure reduces capacity, but the service stays up if the other can carry
+   the load
+●​ Requires data kept synchronised live across both providers
+
+Analogy: Two railway ticket counters open together, both selling tickets at the same time —
+just as active-active keeps every provider live and sharing real traffic, not held in reserve.
+
+Visual Guidance: Traffic arrows split evenly into Provider A and Provider B boxes, both
+labelled 'live' with a sync arrow connecting them.
+
+Speaker Notes: "Stress that both sides carry real traffic, unlike a backup sitting unused.
+Give AWS Route 53 weighted routing as the mechanism that splits traffic. Likely interview
+question: what breaks if sync lags between the two sides."
+
+
+
+Slide 14: Active-Passive Versus Active-Active
+Heading: Active Vs Passive
+Subheading: Standby Vs Live
+
+Content:
+
+Active-passive keeps a secondary provider on standby, only taking over traffic when the
+primary fails, trading failover speed for lower running cost.
+
+Aspect                         Active-Active                   Active-Passive
+Traffic                        Both providers serve live       Standby gets no traffic until
+                                                               failover
+Cost                          Higher, duplicate live           Lower, standby scaled down
+                              capacity
+Failover time                 Near-instant, already         Minutes, standby must
+                              serving                       activate
+Complexity                    High,  needs live data  sync  Lower, sync can lag slightly
+Visual Guidance: Provider A shown active with traffic flowing in; Provider B greyed out as
+standby with an arrow labelled 'activates on failure'.
+
+Speaker Notes: "Point to the failover-time row first since that is the real trade-off being
+bought. Mention AWS Route 53 failover routing as the concrete mechanism behind the
+switch. Exam hook: ask which pattern suits a workload that tolerates a few minutes of
+downtime."
+
+
+
+Slide 15: Deciding Where Workloads Run
+Heading: Workload Placement
+
+Subheading: Where Workloads Run
+
+Content:
+
+Choosing a pattern decides how failover happens; workload placement decides which
+provider or region actually runs each part of an application.
+
+●​   Latency-sensitive services placed nearest to user regions
+●​   Compliance-bound data kept within a mandated country's region
+●​   Specialised workloads placed where a provider's managed service excels
+●​   Traffic routed globally using DNS, for example AWS Route 53
+
+Visual Guidance: World map with workload pieces routed by arrows into AWS, Azure and
+GCP region icons based on the listed reasons.
+
+Speaker Notes: "Make clear placement is per-component, not all-or-nothing across a
+provider. Point to Route 53 as the actual AWS screen doing the routing. Ask why a
+compliance rule might override a latency-optimal region choice."
+Slide 16: Five Criteria For Provider Choice
+Heading: Choosing A Provider
+
+Subheading: Five Decision Criteria
+
+Content:
+
+Placing a workload with a specific provider rests on a small set of factors that change its
+cost, risk and delivery speed.
+
+Criterion                                     What It Decides
+Services                                      Whether the provider's managed services
+                                              fit the workload
+Price                                         On-demand rates, discount tiers and egress
+                                              (data-out) fees
+Regions                                       Availability near users and disaster-
+                                              recovery zones
+Compliance                                    Data residency and regulatory certification
+                                              coverage
+Skills                                        Team's existing expertise with that
+                                              provider's tools
+Visual Guidance: A five-item checklist icon set, one icon per criterion, laid beside the
+provider logos for AWS, Azure and GCP.
+
+Speaker Notes: "Walk the table top to bottom, not all five at once. Cost line: reserved or
+committed-use discounts (lower prices for committing to steady usage) often tip the price
+criterion only past sustained utilisation. Interview angle: name one criterion a team
+underestimates most often — usually skills."
+
+
+
+Key Takeaways
+        1. Portability & Lock-In: Vendor lock-in; negotiating position; regulatory drivers
+        2. Service Mapping Across Providers: Compute, storage, networking, database &
+        identity equivalents in AWS, Azure & GCP
+        3. Deploying the Same Workload Elsewhere: Portable vs provider-specific
+        components; containers & IaC as portability layers
+        4. Degrees of Lock-In: Low: containers & open standards; high: proprietary managed
+        services & provider APIs
+        5. Multi-Cloud Patterns & Provider Choice: Active-active & active-passive; workload
+        placement; criteria: services, price, regions, compliance & skills
+
+
+
+Upcoming Session : Cost Optimization Strategies
+
+                               Thank You | All the Best
+

@@ -50,8 +50,8 @@ node deck.mjs perf     ../Outputs/<course>/<session>        # slow PCs and Firef
 |---|---|---|
 | `brand`, `title`, `recap`, `agenda` | the opening (R9: brand then title, always) | from `meta` |
 | `breaker` | a section divider (`lab: true` for the practical divider) | `index` |
-| `points` | points left, figure right (the main slide) | `points[{text, icon, at}]`, `figure`, `lead`, `note` (a TR "Note" line under both); points sharing one `at` light together (a TR point split at a clause boundary) |
-| `lead` | a description above a centred figure | `lead`, `figure` |
+| `points` | points left, figure right (the main slide) | `points[{text, icon, at}]`, `figure`, `lead`, `note` (a TR "Note" line under both); points sharing one `at` light together (a TR point split at a clause boundary); `litSync: false` lights no point and nothing in the figure (correction 20 amended, Session 27); `buildS` paces the auto build evenly, seconds a step; `pointsForm` draws the points column as an infographic instead of the lit list, for points that are names only (`converge`: the first points lead into the last; `badges`: numbered icon cards; `tiles`: a two-column grid of icon tiles; same words, icons and lit sync, the figure does not move; Session 16 review, 2026-12-08, `src/engine/infographics/point-forms.tsx`) |
+| `lead` | a description above a centred figure | `lead`, `figure`; `buildS` as on `points` (Session 27 slides 6 and 12: the whole figure in ~2.5 s); `bare: true` draws the figure with no stage panel behind it, for a figure that is its own cards (Session 16 slide 24, 2026-12-08) |
 | `table` | a table (VisualTable: icons, row build, `highlight` only for meaning) | `table` (`ringCol` rings a column the TR asks to circle; `logo: true` draws `img:` brand icons in a larger white tile; a cell may be `{text, icons, tone}`: official marks before the words, and an owner tint `customer` / `provider` / `shared`, Session 12), `note` |
 | `screenshot` | one enlarged capture with orange rings (R7.9) | `image`, `rings`, `step`, `note` |
 | `analogy` | two pictures, no explaining text (R3) | `everyday`, `concept` figures |

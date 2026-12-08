@@ -115,7 +115,7 @@ export type KitFigure = { type: 'kit'; name: string; props?: Record<string, unkn
 export type CustomFigure = { type: 'custom'; name: string; props?: Record<string, unknown> }
 /** a table cell with more than words (Session 12): official marks before the text (`icons`, the TR's "icon beside each
  *  service name"), and an owner tint (`tone`) where the TR asks cells to be shaded by who owns them */
-export type TableCell = { text: string; icons?: IconRef[]; tone?: 'customer' | 'provider' | 'shared' | 'risk' | 'safe' }
+export type TableCell = { text: string; icons?: IconRef[]; tone?: 'customer' | 'provider' | 'shared' | 'risk' | 'safe' | 'best' | 'good' | 'fair' | 'worst' }
 /* 'risk' / 'safe' (Session 14 TR 17, 2026-11-17): a column the TR asks to mark red for risk and green for the safe
  * choice, tinted template orange (rule 51) and success green; text stays ink */
 export type TableFigure = {
@@ -135,6 +135,13 @@ export type TableFigure = {
   size?: number
   /** tighter rows (py-2): a long table, e.g. eight stages, that would otherwise run under the player bar (Session 22, 2026-11-24) */
   compact?: boolean
+  /** tighter still (Session 27 T05, 2026-12-07: eight rows, 24 marks, a three-line lead): rows py-1, the row icon and
+   *  the cell marks in 28 px tiles (22 px marks), so the table ends above the player bar */
+  dense?: boolean
+  /** a heat strip (Session 26 TR 4): cells tinted best / good / fair / worst per column, a Best → Worst legend under the table */
+  heat?: boolean
+  /** ms the arriving row stays highlighted (VisualTable default 1100) */
+  freshMs?: number
 }
 export type Figure = DiagramSpec | ImageFigure | KitFigure | CustomFigure | TableFigure
 
@@ -150,11 +157,11 @@ export type Slide = Base &
     | { layout: 'agenda' }
     | { layout: 'breaker'; index: number; lab?: boolean; kicker?: string; title?: string }
     /** points on the left, a figure on the right (the deck's main slide) */
-    | { layout: 'points'; kicker: string; title: string; lead?: string; points: Point[]; figure?: Figure; pointsW?: number; figH?: number; note?: { text: string; tone?: 'info' | 'warn'; bg?: 'blue' }; /** after the last press the lit point loops 1 → n, this many seconds each, and a custom figure gets the lit point's step as `litAt` to follow it (S19 review 2026-11-27) */ pointsLoop?: number }
+    | { layout: 'points'; kicker: string; title: string; lead?: string; points: Point[]; figure?: Figure; pointsW?: number; /** the points column drawn as an infographic instead of the lit list (`src/engine/infographics/point-forms.tsx`; Session 16 review, 2026-12-08: point names only, no plain bullet list): `converge` the first points are causes that lead into the LAST one, `badges` numbered icon cards for parallel items the title counts, `tiles` a two-column grid of labelled icon tiles. Same words, icons, `at` and lit sync as the list; the column keeps `pointsW` and takes `figH`, so the figure does not move */ pointsForm?: 'converge' | 'badges' | 'tiles'; /** px the figure reaches past the content box on the right: a wider `pointsW` then moves the figure right by this much instead of shrinking it (Session 26 slides 14-15, 2026-12-03: 32 px; keep it small, the right margin is 106 px) */ figOut?: number; figH?: number; /** false: no point is lit and the figure lights nothing, its parts still build (Session 27 deck-wide audit, 2026-12-07, standing correction 20 amended: the point/figure sync only where it carries the concept) */ litSync?: false; note?: { text: string; tone?: 'info' | 'warn'; bg?: 'blue' }; /** after the last press the lit point loops 1 → n, this many seconds each, and a custom figure gets the lit point's step as `litAt` to follow it (S19 review 2026-11-27) */ pointsLoop?: number; /** with `pointsLoop`: seconds point 1 holds when the slide opens (default 3, standing correction 20) */ firstHold?: number; /** seconds between the auto-played build's steps, the first included, evenly (Session 27 slides 6 and 12, 2026-12-07: "the whole visual in 2-3 s"); overrides `pointsLoop`'s pace and `firstHold` during the build only, the lit loop after it keeps `pointsLoop` */ buildS?: number }
     /** a description above a centred figure */
-    | { layout: 'lead'; kicker: string; title: string; lead?: string; leadW?: number; figure: Figure; figH?: number; figW?: number; /** as on points: after the build the lit step loops 1 → n, this many seconds each (the auto build steps at the same pace), passed to a custom figure as `litAt` */ pointsLoop?: number }
+    | { layout: 'lead'; kicker: string; title: string; lead?: string; leadW?: number; figure: Figure; figH?: number; figW?: number; /** no stage panel behind the figure: its own cards stand on the slide (Session 16 slide 24, 2026-12-08: "remove the background and keep only three cards in the middle of the slide") */ bare?: true; /** as on points: after the build the lit step loops 1 → n, this many seconds each (the auto build steps at the same pace), passed to a custom figure as `litAt` */ pointsLoop?: number; /** with `pointsLoop`: seconds point 1 holds when the slide opens (default 3, standing correction 20) */ firstHold?: number; /** seconds between the auto-played build's steps, the first included, evenly (Session 27 slides 6 and 12, 2026-12-07: "the whole visual in 2-3 s"); overrides `pointsLoop`'s pace and `firstHold` during the build only, the lit loop after it keeps `pointsLoop` */ buildS?: number }
     /** a table, optionally under a lead */
-    | { layout: 'table'; kicker: string; title: string; lead?: string; table: TableFigure; note?: { text: string; tone?: 'info' | 'warn' } }
+    | { layout: 'table'; kicker: string; title: string; lead?: string; table: TableFigure; note?: { text: string; tone?: 'info' | 'warn'; bg?: 'blue' } }
     /** one enlarged screenshot with orange rings (R7.9); a ring with a fifth value 'band' is drawn as a soft orange
      *  highlight laid behind one line of text instead, for a line whose neighbours sit too close for a ring's stroke
      *  (Session 14 slide 46, 2026-11-18: the ring crossed the line above) */

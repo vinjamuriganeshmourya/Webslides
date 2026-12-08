@@ -11,3 +11,7 @@ nothing redrawn.
 
 `google-kubernetes-engine.svg` (package folder `google_kubernetes_engine`) added 2026-11-23 for Cloud Computing session
 21 from the same package.
+
+Added 2026-12-07 for Cloud Computing session 27 (Multi-Cloud Deployment), same package: `cloud-functions.svg`
+(`cloud_functions`, the mark of Cloud Run functions, the product's current name), `cloud-iam.svg`
+(`identity_and_access_management`), `artifact-registry.svg` (`artifact_registry`).

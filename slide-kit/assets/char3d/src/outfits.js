@@ -14,7 +14,7 @@
 import { V, sphere, cone, ellipsoid, rbox, ring, loft, curve, polygon2, patch, bounded, chain } from './sdf.js';
 import { SIDES, landmarks, limbNodes, STRING_Y } from './skeleton.js';
 import { BODY, hand, plainSurface } from './body.js';
-import { castHead, castLocks, castHair, castHairSurface } from './hair2.js';
+import { castHead, castLocks, castHair, castHairSurface, castFaceZ } from './hair2.js';
 import { cast, castName } from './cast.js';
 
 const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], IDENT = [X, Y, Z];
@@ -90,6 +90,43 @@ const FIT = {
     shoes: { high: true, sole: 'shoe-maroon', mid: 'shoe-sole', upper: 'shoe-white', trim: 'shoe-maroon', line: 'shoe-maroon', lace: 'lace' },
     ankles: false,
   },
+  /* the tech student: the open zip hoodie takes the jacket's place, the white tee the inner garment's */
+  student: {
+    jacket: {
+      y0: 85.5, y1: 132.6, z0: 0.2, n: 2.8, puff: 0, hemTop: 88.6,
+      a: [[85.5, 13.0], [86.3, 13.5], [88.6, 13.7], [89.4, 14.3], [95, 14.6], [105, 14.6], [115, 14.1], [121, 13.0], [124.5, 12.0], [127.4, 11.1], [129.8, 9.6], [131.4, 7.0], [132.3, 4.0], [132.6, 0.5]],
+      f: [[85.5, 8.4], [88.6, 9.1], [89.4, 9.5], [100, 9.6], [112, 9.3], [118, 8.8], [122, 8.0], [126, 7.0], [129.5, 5.7], [131.4, 4.0], [132.6, 1.8]],
+      b: [[85.5, 8.4], [88.6, 8.9], [89.4, 9.3], [100, 9.5], [112, 9.4], [118, 9.0], [122, 8.3], [125, 7.7], [129.5, 6.4], [131.4, 4.4], [132.6, 2.0]],
+      lines: [], gap: 6.0,                               // the tee shows 12 cm wide between the open zip edges
+      // sleeves pushed up: three soft folds bunch on the forearm above a ribbed cuff
+      // sleeves pushed up to mid-forearm (they end 7.8 cm above the wrist): three soft folds bunch above a ribbed cuff
+      sleeve: { sh: 4.0, el: 4.3, fa: 4.0, gather: [4.4, 2.6, 4.4], cuff: [3.2, 3.05], cuffLen: 4.4, short: 7.8, rings: [22.4, 24.6, 26.8, 29.0] },
+      pocket: { a: [7.9, 101.8], b: [8.9, 92.0], top: 13.2 },   // the split kangaroo pocket: its opening near the zip, its top seam
+    },
+    hood: {                                              // the hood lying round the neck, wide open over the tee
+      a: [[126.5, 11.8], [128.5, 12.4], [130.5, 12.6], [132.5, 12.2], [134.2, 11.4]],
+      f: [[126.5, 8.0], [129.5, 8.6], [132.5, 8.6], [134.2, 8.2]],
+      b: [[126.5, 11.0], [130, 11.6], [132.5, 11.2], [134.2, 10.6]],
+      v: [[126.0, 6.4], [128, 7.2], [130, 8.8], [132, 10.6], [134.2, 12.2]],
+      z0: -0.6, n: 2.2, top: 132.6, thick: 1.8, y0: 126.6, back: [[0, 128.6, -10.6], [11.4, 7.6, 4.0]],
+    },
+    hoodie: {
+      y0: 86.4, hemTop: 87.8, collar: 'crew',
+      crew: { at: [0, 129.4, 0.5], rx: 4.3, rz: 4.4, tube: 0.5, lean: 0.3 },
+      strings: { x: 7.1, ys: [128.6, 123.0, 118.0, 113.6], tip: [113.6, 111.6], color: 'string', tipColor: 'steel', r: 0.34, material: 'hoodie2' },
+    },
+    pants: {
+      material: 'slate', color: 'jeans', deep: 'jeans-deep',
+      pelvis: { y0: 77.5, y1: 89.5, a: [[77.5, 12.1], [79.5, 12.6], [83, 12.6], [86.6, 12.2], [89.5, 11.7]], f: [[77.5, 6.2], [80, 7.0], [83, 7.5], [86, 7.7], [89.5, 7.4]], b: [[77.5, 6.6], [80, 7.4], [83, 7.8], [86, 7.9], [89.5, 7.6]] },
+      leg: [[0, 6.6], [12, 6.1], [24, 5.6], [37, 5.15], [48, 4.85], [56, 4.7], [60, 4.6]],
+      cuff: [59.6, 65.6, 5.15], roll: true,              // a rolled cuff of the jeans' own cloth (figure rows 492 to 510), not a ribbed one
+      folds: [[50.0, 4.95, 0.28], [55.0, 4.8, 0.26]],
+      pocket: null,
+    },
+    shoes: { high: false, stripes: [2.0, 5.6], sole: 'shoe-blue', mid: 'shoe-sole', upper: 'shoe-white', trim: 'shoe-blue', line: 'shoe-blue', lace: 'lace' },
+    ankles: 'sock',
+    glasses: true, backpack: true,
+  },
 };
 const fit = () => FIT[cast().outfit || castName()];
 
@@ -125,20 +162,20 @@ const ribPhase = (x, z) => Math.atan2(z, x);
 /* ================= the jacket ================= */
 function jacketParts(lin, F) {
   const J = F.jacket, P = profile(J), puff = channels(J.lines), p = [], name = castName();
-  const base = lin(name === 'sporty' ? 'navy' : 'maroon');
+  const base = lin({ sporty: 'navy', varsity: 'maroon', student: 'blue' }[name]);
   const o = (bone, k, sigma, extra) => ({ bone, k, sigma, color: base, ...extra });
   const spine = chain([0, 0, 0], Y, [[J.y0 + 1.2, 'hem'], [J.y0 + 5, 'spine-1'], [99.5, 'spine-1'], [107.5, 'spine-2'], [111.5, 'spine-2'], [119.5, 'spine-3']]);
   const prof = (y, q) => { P.prof(y, q); const b = J.puff * puff(y); q[0] += b; q[1] += b; q[2] += b * 0.8; };
   const torso = loft([0, 0, 0], IDENT, J.y0, J.y1, prof, o(spine, 0, 2.6));
   p.push(torso);
   for (const [n, s] of SIDES) {
-    const L = landmarks(s), { d, Sh, El, Wr } = L, along = t => V.add(Wr, V.mul(d, t)), arm = chain(Sh, d, limbNodes(n).arm), S = J.sleeve;
+    const S = J.sleeve, L = landmarks(s), { d, Sh, El, Wr } = L, along = t => V.add(Wr, V.mul(d, t - (S.short || 0))), arm = chain(Sh, d, limbNodes(n).arm);
     p.push(cone([s * 5.4, 126.6, -0.4], Sh, 3.3, 3.6, o(`clavicle-${n}`, 1.6, 1.8)));
     p.push(sphere(Sh, S.sh, o(arm, 1.2, 1.7)));
     p.push(cone(Sh, El, S.sh + 0.1, S.el, o(arm, 1.6, 1.5)));
     p.push(cone(El, along(-7.5), S.el, S.fa, o(arm, 0, 1.4)));
     p.push(ellipsoid(along(-S.cuffLen - 1.4), S.gather, [L.N, d, Z], o(arm, 1.6, 1.3)));                  // the sleeve gathers over the cuff
-    p.push(cone(along(-S.cuffLen - 0.1), along(-0.25), S.cuff[0], S.cuff[1], o(`cuff-${n}`, 0.35, 0.8)));
+    p.push(cone(along(-S.cuffLen - 0.1), along(-0.25), S.cuff[0], S.cuff[1], o(S.short ? arm : `cuff-${n}`, 0.35, 0.8)));
     p.push(rbox(along(5.75), [6, 6, 6], 0, [d, Z, V.cross(d, Z)], { op: 'sub', k: 0.4 }));
     for (let i = 0; i < S.rings.length - 1; i++) {                                                     // the quilting: a soft pad between each two seams round the sleeve
       const t = (S.rings[i] + S.rings[i + 1]) / 2, h = (S.rings[i + 1] - S.rings[i]) / 2, r = t < 21 ? S.sh + 0.1 + (S.el - S.sh - 0.1) * t / 21 : S.el + (S.fa - S.el) * (t - 21) / 13;
@@ -197,10 +234,10 @@ function paint(o, x, y, z, nx, ny, nz, col, edges) {
 }
 
 function jacketSurface(F, built) {
-  const J = F.jacket, sporty = castName() === 'sporty', S = J.sleeve;
+  const J = F.jacket, sporty = castName() === 'sporty', student = castName() === 'student', S = J.sleeve;
   const H = F.hood ? funnel(F.hood) : null, sdB = J.patch ? letterB(J.patch) : null, badge = sporty ? BADGE : null;
-  const C = sporty ? { navy: linHex('navy'), cream: linHex('cream'), orange: linHex('orange'), rib: linHex('rib'), zip: linHex('navy-deep') } : { maroon: linHex('maroon'), cream: linHex('cream'), deep: linHex('maroon-deep') };
-  const CUFF0 = ARM - S.cuffLen, STRIPES = [0.22, 0.36, 0.5, 0.64], striped = (u, a, b) => { const t = (u - a) / (b - a); return (t > 0.22 && t < 0.36) || (t > 0.5 && t < 0.64); };
+  const C = student ? { blue: linHex('blue'), zip: linHex('blue-deep') } : sporty ? { navy: linHex('navy'), cream: linHex('cream'), orange: linHex('orange'), rib: linHex('rib'), zip: linHex('navy-deep') } : { maroon: linHex('maroon'), cream: linHex('cream'), deep: linHex('maroon-deep') };
+  const CUFF0 = ARM - (S.short || 0) - S.cuffLen, STRIPES = [0.22, 0.36, 0.5, 0.64], striped = (u, a, b) => { const t = (u - a) / (b - a); return (t > 0.22 && t < 0.36) || (t > 0.5 && t < 0.64); };
   const hb = F.hood && F.hood.back;
   const where = (x, y, z) => {
     const A = armAt(x, y, z), sleeve = A.t > 2.8 && A.rr < 8.5 && y < 127.5;
@@ -210,6 +247,7 @@ function jacketSurface(F, built) {
   };
   const col = (x, y, z, nx, ny, nz) => {
     const { A, sleeve, hood } = where(x, y, z), ax = Math.abs(x);
+    if (student) return !sleeve && !hood && z > 1 && ax < J.gap + 0.42 ? C.zip : C.blue;   // one blue, the zip tape a shade deeper
     if (sleeve) {
       if (A.t > CUFF0) return sporty ? C.rib : striped(A.t, CUFF0, ARM) ? C.cream : C.maroon;
       return sporty ? (A.t > 11.5 && A.t < 21.3 ? C.cream : C.navy) : C.cream;
@@ -232,7 +270,8 @@ function jacketSurface(F, built) {
   const arm = (f) => (x, y, z) => { const A = armAt(x, y, z); return A.rr < 8.5 && y < 127.5 ? f(A.t) : FAR; };
   const body = (f) => (x, y, z) => { const A = armAt(x, y, z); return A.t > 2.8 && A.rr < 8.5 && y < 127.5 ? FAR : f(x, y, z); };
   const edges = [arm(t => t - CUFF0), body((x, y) => y - J.hemTop)];
-  if (sporty) edges.push(arm(t => t - 11.5), arm(t => t - 21.3), body((x, y) => y - 115.7), body((x, y) => y - 100.4), body((x, y, z) => z > 1 ? Math.abs(x) - (J.gap + 0.42) : FAR), body((x, y, z) => z > 1 && y > J.hemTop ? Math.abs(x) - (J.gap + 1.5) : FAR), body((x, y, z) => z > 2 ? badge(x, y) : FAR));
+  if (student) edges.push(body((x, y, z) => z > 1 ? Math.abs(x) - (J.gap + 0.42) : FAR));
+  else if (sporty) edges.push(arm(t => t - 11.5), arm(t => t - 21.3), body((x, y) => y - 115.7), body((x, y) => y - 100.4), body((x, y, z) => z > 1 ? Math.abs(x) - (J.gap + 0.42) : FAR), body((x, y, z) => z > 1 && y > J.hemTop ? Math.abs(x) - (J.gap + 1.5) : FAR), body((x, y, z) => z > 2 ? badge(x, y) : FAR));
   else {
     edges.push(arm(t => t - 2.8));
     for (const f of STRIPES) { edges.push(arm(t => t - (CUFF0 + f * S.cuffLen))); edges.push(body((x, y) => y - (J.y0 + f * (J.hemTop - J.y0)))); }
@@ -254,7 +293,13 @@ function jacketSurface(F, built) {
     } else {
       const hem = y < J.hemTop;
       if (hem) { mask = sstep(J.hemTop + 0.2, J.hemTop - 0.2, y); ph = ribPhase(x, z); cnt = 150; take(y - J.hemTop, 0, 0); }
-      if (sporty) {
+      if (student) {
+        if (J.pocket && z > 2 && !hem) {                                                              // the kangaroo pocket: its opening and its top seam
+          const K = J.pocket, d = segDist(Math.abs(x), y, K.a, K.b);
+          take(d - 0.3, 3);
+          if (Math.abs(x) > K.a[0] && Math.abs(x) < K.top) take(y - K.a[1], 0, 1);
+        }
+      } else if (sporty) {
         for (const l of J.lines) if (!hem && y > l - 3) take(y - l, 0, 0);
         if (z > 2) { const t = (101.6 - y) / 9.2; if (t > 0 && t < 1) take((ax - (12.0 + 0.9 * t)) * 0.9, 4); }       // zip pockets
       } else {
@@ -268,6 +313,11 @@ function jacketSurface(F, built) {
     o.seam = seam; o.kind = kind; o.sewn = sewn;
     paint(o, x, y, z, nx, ny, nz, col, edges);
   };
+}
+// distance from (x, y) to the segment a-b
+function segDist(x, y, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t);
 }
 // distance to the slanted opening of a welt pocket (either side)
 function weltDist(J, x, y) {
@@ -286,6 +336,11 @@ function hoodieParts(lin, F) {
   const spine = chain([0, 0, 0], Y, [[Hd.y0 + 1.4, 'hem'], [Hd.y0 + 5.2, 'spine-1'], [99.5, 'spine-1'], [107.5, 'spine-2'], [111.5, 'spine-2'], [119.5, 'spine-3']]);
   p.push(loft([0, 0, 0], IDENT, Hd.y0, T.y1, prof, { bone: spine, k: 0, sigma: 2.6, color: c }));
   p.push(cone([0, 124, 0.3], [0, 141, 0.7], 3.72, 3.72, { op: 'sub', k: 0.8 }));
+  if (Hd.collar === 'crew') {                                                                          // a tee: a ribbed crew neck, lower at the front
+    const Cw = Hd.crew, up = V.norm([0, 1, Cw.lean]), fw = V.cross(X, up);
+    p.push(ring(Cw.at, [X, up, fw], Cw.rx, Cw.rz, Cw.tube, 1, { bone: 'spine-3', k: 0.45, sigma: 1.5, color: c }));
+    return { prims: p, H: null, mapY };
+  }
   const H = Hd.collar === 'big' ? funnel(Hd.big) : funnel(FIRST_COLLAR);
   p.push({ op: 'add', k: 0.7, sigma: 1.6, csig: 0.3, color: c, sd: H.sd, lo: H.lo3, hi: H.hi3, bone: hoodBone });
   if (Hd.collar === 'big') p.push(ellipsoid(Hd.big.back[0], Hd.big.back[1], undefined, { bone: 'hood', k: 2.0, sigma: 1.8, color: c }));
@@ -306,7 +361,7 @@ function hoodieSurface(F, H) {
     let seam = FAR, kind = 0, sewn = 1, mask = 0, ph = 0, cnt = 120;
     const take = (v, k = 0, st = 1) => { if (Math.abs(v) < Math.abs(seam)) { seam = v; kind = k; sewn = st; } };
     if (y < Hd.hemTop + 3 && Math.abs(x) < 14) { mask = sstep(Hd.hemTop + 0.2, Hd.hemTop - 0.2, y); ph = ribPhase(x, z); take(y - Hd.hemTop, 0, 0); }
-    if (y > 127.4) { const e = H.edge(x, y, z); if (e < 0 && e > -2.5) take(-e - 1.0, 1); }
+    if (y > 127.4 && H) { const e = H.edge(x, y, z); if (e < 0 && e > -2.5) take(-e - 1.0, 1); }
     o.rib[0] = Math.cos(ph); o.rib[1] = Math.sin(ph); o.rib[2] = cnt; o.rib[3] = mask;
     o.seam = seam; o.kind = kind; o.sewn = sewn;
   };
@@ -344,6 +399,7 @@ function pantsParts(lin, F) {
       p.push(rbox(at(b + 8), [8, 8, 8], 0, [ld, Z, V.cross(ld, Z)], { op: 'sub', k: 0.3 }));
     } else p.push(rbox(at(Pn.hem + 8), [8, 8, 8], 0, [ld, Z, V.cross(ld, Z)], { op: 'sub', k: 0.35 }));
     // a cargo pocket on the outer thigh: a bellows box with a flap
+    if (!Pn.pocket) continue;
     const K = Pn.pocket, out0 = V.mul(V.norm(V.cross(ld, Z)), -s), out = V.norm(V.add(V.mul(out0, Math.cos(0.3)), V.mul(Z, Math.sin(0.3)))), side = V.norm(V.cross(out, ld));
     const r = curve(LEG)(K.t), ctr = V.add(at(K.t), V.mul(out, r - 0.25)), ax = [out, ld, side];
     p.push(rbox(ctr, [0.6, K.half - 0.6, K.around - 0.6], 0.6, ax, o(leg, 0.35, 1.5)));
@@ -364,15 +420,19 @@ function pantsSurface(F, pockets) {
     if (y < 77.5) {
       const a = 24 * Math.PI / 180, u = [-s * Math.cos(a), 0, Math.sin(a)], nrm = V.norm(V.cross(ld, u)), px = rx - ld[0] * t, py = ry - ld[1] * t;
       take(px * nrm[0] + py * nrm[1] + z * nrm[2]);
-      if (Pn.cuff) { const [a0] = Pn.cuff; if (t > a0 - 0.3) { mask = sstep(a0 - 0.2, a0 + 0.2, t); ph = Math.atan2(z, px); take(t - a0, 0); } }
+      if (Pn.cuff && Pn.roll) { const [a0] = Pn.cuff; if (t > a0 - 1.2) take(t - a0, 1); }                    // a rolled cuff: a folded edge, no ribbing
+      else if (Pn.cuff) { const [a0] = Pn.cuff; if (t > a0 - 0.3) { mask = sstep(a0 - 0.2, a0 + 0.2, t); ph = Math.atan2(z, px); take(t - a0, 0); } }
       else take(t - (Pn.hem - 1.0), 1);
       // the cargo pocket and its flap
-      const P = pockets.find(q => q.s === s), d = V.sub([x, y, z], P.ctr), along = V.dot(d, P.ax[1]), around = V.dot(d, P.ax[2]), outD = V.dot(d, P.ax[0]);
+      const P = pockets.find(q => q.s === s);
+      if (P) {
+      const d = V.sub([x, y, z], P.ctr), along = V.dot(d, P.ax[1]), around = V.dot(d, P.ax[2]), outD = V.dot(d, P.ax[0]);
       if (outD > -0.6) {
         const box = Math.max(Math.abs(along) - P.K.half, Math.abs(around) - P.K.around);
         if (box < 0.8) take(box + 0.35, 1);
         const fa = along - (-P.K.half + P.K.flap);                                                       // the flap's lower edge
         if (Math.abs(around) < P.K.around && fa > -0.6 && fa < 0.6) take(fa, 3);
+      }
       }
     } else {
       if (z > 3 && x > -0.6 && x < 3 && y > 80.5) take(y > 82.3 ? x - 1.35 : Math.hypot(Math.max(x, 0), y - 82.3) - 1.35, 1);
@@ -415,6 +475,7 @@ function shoeSurface(F, lin) {
   const Sx = F.shoes, C = { sole: lin(Sx.sole), mid: lin(Sx.mid), upper: lin(Sx.upper), trim: lin(Sx.trim), line: lin(Sx.line) };
   const local = (x, z) => { const s = x < 0 ? -1 : 1, { Ankle, ff, fl } = landmarks(s), dx = x - Ankle[0], dz = z - Ankle[2]; return { u: (dx * fl[0] + dz * fl[2]) * s, v: dx * ff[0] + dz * ff[2], fl }; };
   const band = (v, y) => (y - SOLE) - 1.6 - (v + 3.2) * 0.08;                                             // the slanted side stripe's centre line
+  const stripe = (v, y, c) => v - 0.55 * (y - SOLE) - c;                                                  // two stripes leaning back (the student's court shoe)
   const isSide = (x, z, nx, nz) => { const { fl } = local(x, z); return Math.abs(nx * fl[0] + nz * fl[2]) > 0.45; };
   const col = (x, y, z, nx, ny, nz) => {
     if (y < OUTSOLE) return C.sole;
@@ -425,6 +486,7 @@ function shoeSurface(F, lin) {
       return heel || collar || toe || eyestay ? C.trim : C.upper;
     }
     const heel = v < -4.6 + 0.25 * (y - SOLE) && y < 8.2;
+    if (Sx.stripes) return (side && y > SOLE + 0.5 && y < 8.0 && Sx.stripes.some(c => Math.abs(stripe(v, y, c)) < 1.0)) || (heel && y > 4.6) ? C.trim : C.upper;
     if (side && v > -2.6 && v < 12.0 && Math.abs(band(v, y)) < 0.6) return C.line;
     if (side && v > -5 && v < 12.8 && y < 7.8 - 0.2 * v && y > SOLE) return C.trim;
     return heel ? C.trim : C.upper;
@@ -432,7 +494,10 @@ function shoeSurface(F, lin) {
   const L = f => (x, y, z) => { const { u, v } = local(x, z); return f(u, v, y); };
   const edges = [(x, y) => y - OUTSOLE, (x, y) => y - SOLE];
   if (Sx.high) edges.push(L((u, v, y) => y < SOLE ? FAR : v - (-3.4 + 0.5 * (y - SOLE))), L((u, v, y) => y < SOLE ? FAR : y - (9.6 + 0.12 * v)), L((u, v, y) => y < SOLE ? FAR : v - (13.6 - 0.35 * (y - SOLE))), L((u, v, y) => y < SOLE || v < -1 || v > 9.5 ? FAR : Math.abs(u) - 1.6));
-  else edges.push(L((u, v, y) => y < SOLE || y > 8.2 ? FAR : v - (-4.6 + 0.25 * (y - SOLE))), L((u, v, y) => y < SOLE ? FAR : Math.max(y - (7.8 - 0.2 * v), v - 12.8)), L((u, v, y) => y < SOLE || v < -2.6 || v > 12.0 ? FAR : Math.abs(band(v, y)) - 0.6));
+  else if (Sx.stripes) {
+    edges.push(L((u, v, y) => y < SOLE ? FAR : v - (-4.6 + 0.25 * (y - SOLE))), L((u, v, y) => y < SOLE ? FAR : y - 4.6));
+    for (const c of Sx.stripes) edges.push(L((u, v, y) => y < SOLE + 0.3 || y > 8.3 ? FAR : Math.abs(stripe(v, y, c)) - 1.0));
+  } else edges.push(L((u, v, y) => y < SOLE || y > 8.2 ? FAR : v - (-4.6 + 0.25 * (y - SOLE))), L((u, v, y) => y < SOLE ? FAR : Math.max(y - (7.8 - 0.2 * v), v - 12.8)), L((u, v, y) => y < SOLE || v < -2.6 || v > 12.0 ? FAR : Math.abs(band(v, y)) - 0.6));
   return (x, y, z, nx, ny, nz, o) => {
     o.axis[0] = 0; o.axis[1] = 1; o.axis[2] = 0; o.rib[0] = 1; o.rib[1] = 0; o.rib[2] = 1; o.rib[3] = 0;
     let seam = FAR, kind = 0;
@@ -454,17 +519,98 @@ function watchParts(lin) {
 function snapParts(lin, F, jacket) {
   const p = [], J = F.jacket, steel = lin(J.snaps ? 'snap' : 'steel');
   if (J.snaps) for (const s of [-1, 1]) for (const y of J.snaps.ys) { const x = s * J.snaps.x, z = frontZ(jacket.P, J, x, y); p.push(ellipsoid([x, y, z + 0.08], [0.55, 0.55, 0.26], undefined, { bone: y < J.hemTop ? 'hem' : y < 99 ? 'spine-1' : 'spine-2', k: 0, sigma: 1, color: steel })); }
-  if (castName() === 'sporty') {                                                                         // the zip's pull, hanging at the hem
+  if (castName() === 'sporty' || castName() === 'student') {                                             // the zip's pull, hanging at the hem
     const x = -(J.gap + 0.2), y = J.y0 + 1.2, z = frontZ(jacket.P, J, x, J.y0 + 2) + 0.15;
     p.push(rbox([x, y, z], [0.32, 1.1, 0.12], 0.12, undefined, { bone: 'hem', k: 0, sigma: 1, color: steel }));
   }
   for (const P of F.pockets || []) { const b = V.add(P.fl, V.mul(P.out, 0.85)); p.push(ellipsoid(b, [0.32, 0.32, 0.32], undefined, { bone: `thigh-${P.s < 0 ? 'r' : 'l'}`, k: 0, sigma: 1, color: steel })); }
   return p;
 }
-function ankleParts(lin) {
-  const p = [], c = lin('skin');
-  for (const [n, s] of SIDES) { const { Hip, ld } = landmarks(s), at = t => V.add(Hip, V.mul(ld, t)); p.push(cone(at(61), at(73), 2.9, 2.55, { bone: `shin-${n}`, k: 0, sigma: 2, color: c })); }
+function ankleParts(lin, sock) {
+  const p = [], c = lin(sock ? 'sock' : 'skin'), r = sock ? [3.15, 2.85] : [2.9, 2.55];
+  for (const [n, s] of SIDES) { const { Hip, ld } = landmarks(s), at = t => V.add(Hip, V.mul(ld, t)); p.push(cone(at(61), at(73), r[0], r[1], { bone: `shin-${n}`, k: 0, sigma: 2, color: c })); }
   return p;
+}
+
+/* ================= the student's glasses and backpack ================= */
+// Rounded frames (each lens 8.0 x 5.9 cm outside, centred 4.55 cm out at 147.3), a thin bridge,
+// temples running back along the head above the ear. The frame only: no lens surface.
+function glassesParts(lin) {
+  const c = lin('frame'), p = [], o = { bone: 'head', k: 0.15, sigma: 1, color: c, csig: 0.1 };
+  const LX = 4.55, LY = 147.3, HW = 4.0, HH = 2.95, RC = 2.45, TUBE = 0.2, DEPTH = 0.3, WRAP = 12 * Math.PI / 180;
+  const zc = castFaceZ(LX, LY) + 1.35;
+  for (const s of [-1, 1]) {
+    // the lens plane turns 12 degrees round y, so the outer edge follows the head back
+    const u = [s * Math.cos(WRAP), 0, -Math.sin(WRAP)], w = [s * Math.sin(WRAP), 0, Math.cos(WRAP)], C = [s * LX, LY, zc];
+    const R = Math.hypot(HW, HH) + 1;
+    p.push({
+      op: 'add', k: 0.15, sigma: 1, csig: 0.1, bone: 'head', color: c,
+      lo: [C[0] - R, C[1] - R, C[2] - R], hi: [C[0] + R, C[1] + R, C[2] + R],
+      sd: (x, y, z) => {
+        const px = x - C[0], py = y - C[1], pz = z - C[2], lu = Math.abs(px * u[0] + pz * u[2]), lv = Math.abs(py), lw = px * w[0] + pz * w[2];
+        const qx = lu - (HW - RC), qy = lv - (HH - RC), d2 = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - RC;   // the rounded rectangle's outline
+        return (Math.hypot(d2 / TUBE, lw / DEPTH) - 1) * TUBE;
+      },
+    });
+    // the hinge at the outer top corner, then the temple back over the ear
+    const hinge = V.add(C, V.add(V.mul(u, HW - 0.2), [0, HH - 1.0, 0])), back = [s * 9.2, LY + 0.8, -0.6], over = [s * 9.35, LY + 0.1, -2.6], down = [s * 9.2, LY - 1.5, -3.3];
+    p.push(cone(hinge, V.add(hinge, V.mul(w, -0.7)), 0.3, 0.27, o));
+    p.push(cone(V.add(hinge, V.mul(w, -0.7)), back, 0.24, 0.22, o));
+    p.push(cone(back, over, 0.22, 0.22, o));
+    p.push(cone(over, down, 0.22, 0.2, o));
+  }
+  // the bridge between the inner edges, a little above the lens centres
+  const inner = s => [s * (LX - Math.cos(WRAP) * (HW - 0.15)), LY + 0.9, zc + Math.sin(WRAP) * (HW - 0.15)];
+  p.push(cone(inner(-1), [0, LY + 1.25, zc + 0.95], 0.26, 0.24, o));
+  p.push(cone([0, LY + 1.25, zc + 0.95], inner(1), 0.24, 0.26, o));
+  return p;
+}
+
+// A slim backpack (back view: 27 x 36 cm, 11 cm deep) worn high, with a front pocket and a blue light line;
+// two straps come over the shoulders from under the hood and down the chest, then a webbing runs back under
+// each arm to the bottom corner.
+const PACK = { c: [0, 110.5, -15.3], half: [10.5, 15.5, 2.8], rad: 3.0, lean: 0.03, pocket: { c: [0, 102.8, -20.9], half: [8.4, 7.4, 0.5], rad: 1.2 }, led: { y: 121.2, half: 5.6, w: 0.32 } };
+function packBone(x, y, z, add) { const t = sstep(100, 122, y); add('spine-3', t); add('spine-2', 1 - t); }
+function backpackParts(lin, F, jacket) {
+  const c = lin('pack'), J = F.jacket, p = [], up = V.norm([0, 1, PACK.lean]), fw = V.cross(X, up);
+  p.push(rbox(PACK.c, PACK.half, PACK.rad, [X, up, fw], { bone: packBone, k: 0, sigma: 2.4, color: c }));
+  p.push(rbox(PACK.pocket.c, PACK.pocket.half, PACK.pocket.rad, [X, up, fw], { bone: packBone, k: 0.6, sigma: 2.4, color: c }));
+  p.push(ring([0, PACK.c[1] + PACK.half[1] + PACK.rad + 0.6, PACK.c[2] + 1.2], [X, Z, Y], 2.4, 1.2, 0.42, 1, { bone: 'spine-3', k: 0.3, sigma: 2, color: c }));   // the grab handle
+  const onFront = (x, y, lift) => [x, y, frontZ(jacket.P, J, x, y) + lift];
+  for (const s of [-1, 1]) {
+    // [point, its outward normal, half width]
+    const path = [
+      [[s * 6.0, 127.6, -11.6], [0, 0.3, -1], 1.7], [[s * 7.8, 131.0, -6.8], [0, 0.8, -0.6], 1.7], [[s * 8.8, 132.3, -1.5], [0, 1, 0], 1.7],
+      [[s * 9.6, 131.0, 3.6], [0, 0.7, 0.7], 1.7], [onFront(s * 10.0, 126.0, 0.45), [0, 0, 1], 1.7], [onFront(s * 10.4, 118.0, 0.45), [0, 0, 1], 1.7],
+      [onFront(s * 10.9, 110.0, 0.45), [s * 0.25, 0, 1], 1.6], [onFront(s * 11.6, 104.0, 0.4), [s * 0.4, 0, 1], 1.4],
+      [[s * 13.9, 99.6, 2.0], [s, 0, 0.3], 0.9], [[s * 12.6, 97.2, -9.6], [s * 0.7, 0, -0.7], 0.9],
+    ];
+    // over the shoulder the strap follows the collarbone a little; down the chest, the upper then the lower spine
+    const bone = (x, y, z, add) => { const sh = 0.5 * sstep(126, 130.5, y), lo = 1 - sstep(103, 116, y); add(`clavicle-${s < 0 ? 'r' : 'l'}`, sh); add('spine-3', (1 - sh) * (1 - lo)); add('spine-2', (1 - sh) * lo); };
+    for (let i = 0; i < path.length - 1; i++) {
+      const [a, na, wa] = path[i], [b, nb, wb] = path[i + 1], dir = V.norm(V.sub(b, a)), n0 = V.norm(V.add(na, nb)), side = V.norm(V.cross(dir, n0)), nrm = V.norm(V.cross(side, dir)), len = V.len(V.sub(b, a));
+      p.push(rbox(V.lerp(a, b, 0.5), [(wa + wb) / 2 - 0.25, len / 2 + 0.35, 0.12], 0.25, [side, dir, nrm], { bone, k: 0.45, sigma: 1.6, color: c }));
+    }
+  }
+  return p;
+}
+function backpackSurface(lin) {
+  const C = { pack: linHex('pack'), led: linHex('led') }, L = PACK.led, up = V.norm([0, 1, PACK.lean]);
+  const back = z => z < PACK.c[2] - PACK.half[2] - PACK.rad + 0.9;                                           // the outer face
+  const ledD = (x, y, z) => !back(z) ? FAR : Math.max(Math.abs(y - L.y) - L.w, Math.abs(x) - L.half);
+  const col = (x, y, z) => (ledD(x, y, z) < 0 ? C.led : C.pack);
+  return (x, y, z, nx, ny, nz, o) => {
+    o.axis[0] = 0; o.axis[1] = 1; o.axis[2] = 0; o.rib[0] = 1; o.rib[1] = 0; o.rib[2] = 1; o.rib[3] = 0;
+    let seam = FAR, kind = 0;
+    const take = (q, k = 0) => { if (Math.abs(q) < Math.abs(seam)) { seam = q; kind = k; } };
+    const rx = Math.abs(x), ry = y - PACK.c[1];
+    if (z < PACK.c[2] + PACK.half[2] + PACK.rad - 1 && rx < 14.5 && Math.abs(ry) < 19.5) {
+      take(Math.max(rx - (PACK.half[0] + 1.4), Math.abs(ry) - (PACK.half[1] + 1.4)), 1);                     // the main zip round the edge
+      const P = PACK.pocket; if (z < P.c[2] + 0.4) take(Math.max(rx - P.half[0] - 0.6, Math.abs(y - P.c[1]) - P.half[1] - 0.6), 1);
+    }
+    o.seam = seam; o.kind = kind; o.sewn = 1;
+    paint(o, x, y, z, nx, ny, nz, col, [ledD]);
+  };
 }
 
 /* ================= all the parts ================= */
@@ -474,24 +620,30 @@ export function castParts(lin) {
   const L = castLocks(), jacket = jacketParts(lin, F), hoodie = hoodieParts(lin, F), strings = stringParts(lin, F, jacket), pants = pantsParts(lin, F), shoes = shoeParts(lin, F);
   F.pockets = pants.pockets;
   const parts = {
-    jacket: { prims: jacket.prims, cell: 0.42, ao: { strength: 1.2, reach: 1.6 }, surface: jacketSurface(F, jacket), material: castName() === 'sporty' ? 'puffer' : 'wool' },
-    hoodie: { prims: hoodie.prims, cell: 0.5, ao: { strength: 0.7, reach: 1.4 }, surface: hoodieSurface(F, hoodie.H), material: 'knit' },
+    jacket: { prims: jacket.prims, cell: 0.42, ao: { strength: 1.2, reach: 1.6 }, surface: jacketSurface(F, jacket), material: { sporty: 'puffer', varsity: 'wool', student: 'hoodie2' }[castName()] },
+    hoodie: { prims: hoodie.prims, cell: 0.5, ao: { strength: 0.7, reach: 1.4 }, surface: hoodieSurface(F, hoodie.H), material: castName() === 'student' ? 'tee' : 'knit' },
     pants: { prims: pants.prims, cell: 0.6, ao: { strength: 1, reach: 1.3 }, surface: pantsSurface(F, pants.pockets), material: F.pants.material },
     shoes: { prims: shoes.prims, cell: 0.26, ao: { strength: 0.9, reach: 0.9 }, surface: shoeSurface(F, lin), material: 'sneaker' },
     head: { prims: castHead(), cell: 0.36, symmetric: true, shadeSmooth: 6, ao: { strength: 0.45, reach: 0.6 }, surface: plainSurface, material: 'face' },
     hair: { prims: castHair(lin, L), cell: 0.36, refine: 2, shadeSmooth: 8, ao: { strength: 1.35, reach: 1.2 }, surface: castHairSurface(L), material: 'hair' },
-    strings: { prims: strings.strings, cell: 0.14, ao: { strength: 0.6, reach: 0.6 }, surface: plainSurface, material: 'cord' },
+    strings: { prims: strings.strings, cell: 0.14, ao: { strength: 0.6, reach: 0.6 }, surface: plainSurface, material: F.hoodie.strings.material || 'cord' },
     aglets: { prims: strings.tips, cell: 0.09, ao: { strength: 0.3, reach: 0.4 }, surface: plainSurface, material: 'steel' },
     snaps: { prims: snapParts(lin, F, jacket), cell: 0.1, ao: { strength: 0.3, reach: 0.4 }, surface: plainSurface, material: 'steel' },
     watch: { prims: watchParts(lin), cell: 0.12, ao: { strength: 0.5, reach: 0.4 }, surface: plainSurface, material: 'strap' },
   };
-  if (F.ankles) parts.ankles = { prims: ankleParts(lin), cell: 0.3, ao: { strength: 0.8, reach: 0.8 }, surface: plainSurface, material: 'skin' };
+  if (F.ankles) parts.ankles = { prims: ankleParts(lin, F.ankles === 'sock'), cell: 0.3, ao: { strength: 0.8, reach: 0.8 }, surface: plainSurface, material: F.ankles === 'sock' ? 'sock' : 'skin' };
+  if (F.glasses) parts.glasses = { prims: glassesParts(lin), cell: 0.09, ao: { strength: 0.3, reach: 0.4 }, surface: plainSurface, material: 'strap' };
+  if (F.backpack) parts.backpack = { prims: backpackParts(lin, F, jacket), cell: 0.4, ao: { strength: 1.0, reach: 1.4 }, surface: backpackSurface(lin), material: 'pack' };
   for (const [n, s] of SIDES) {
-    const Lm = landmarks(s);
-    parts[`hand-${n}`] = { prims: hand(lin, n, s), cell: 0.17, frame: [Lm.d, Lm.T, Lm.N], ao: { strength: 0.9, reach: 0.5 }, surface: plainSurface, material: 'skin' };
+    const Lm = landmarks(s), prims = hand(lin, n, s), S = F.jacket.sleeve;
+    if (S.short) {                                                                                         // sleeves pushed up: the bare forearm, one surface with the hand
+      const along = t => V.add(Lm.Wr, V.mul(Lm.d, t)), arm = chain(Lm.Sh, Lm.d, limbNodes(n).arm);
+      prims.push(cone(along(-S.short - S.cuffLen - 2.4), along(-6.2), 2.95, 2.35, { bone: arm, k: 1.2, sigma: 1.4, color: lin('skin') }));
+    }
+    parts[`hand-${n}`] = { prims, cell: 0.17, frame: [Lm.d, Lm.T, Lm.N], ao: { strength: 0.9, reach: 0.5 }, surface: plainSurface, material: 'skin' };
   }
   const P = parts, solid = k => P[k].prims.filter(q => q.op !== 'sub');
-  P.jacket.occluders = [...solid('jacket'), ...solid('head'), ...solid('hair'), ...solid('hoodie')];
+  P.jacket.occluders = [...solid('jacket'), ...solid('head'), ...solid('hair'), ...solid('hoodie'), ...(P.backpack ? solid('backpack') : [])];
   P.hoodie.occluders = [...solid('hoodie'), ...solid('head')];                       // lit through the open jacket: the jacket's shade would grey it
   P.pants.occluders = [...solid('pants'), ...solid('jacket'), ...solid('shoes')];
   P.shoes.occluders = [...solid('shoes'), ...solid('pants')];
@@ -502,6 +654,8 @@ export function castParts(lin) {
   P.snaps.occluders = [...solid('snaps'), ...solid('jacket')];
   P.watch.occluders = [...solid('watch'), ...solid('hand-l'), ...solid('jacket')];
   if (P.ankles) P.ankles.occluders = [...solid('ankles'), ...solid('pants'), ...solid('shoes')];
+  if (P.glasses) P.glasses.occluders = [...solid('glasses'), ...solid('head')];
+  if (P.backpack) P.backpack.occluders = [...solid('backpack'), ...solid('jacket'), ...solid('hair')];
   for (const [n] of SIDES) P[`hand-${n}`].occluders = [...solid(`hand-${n}`), ...solid('jacket'), ...solid('watch')];
   return parts;
 }

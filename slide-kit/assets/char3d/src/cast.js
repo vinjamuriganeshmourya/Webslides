@@ -6,6 +6,8 @@
 //             (reference: char3d/Sporty 3D Boy Character Render.png)
 //   varsity   the boy in the maroon varsity jacket and blue cargo jeans
 //             (reference: char3d/Stylized Boy with Side-Swept Hair.png)
+//   student   the curly-haired boy in glasses, an open blue zip hoodie over a white tee, slate jeans with
+//             rolled cuffs, a backpack (reference: char3d/Tech Student Character Turnaround Sheet.png)
 //
 // Each reference is a style guide only: sizes, positions and colours are measured on it, nothing is
 // traced or copied. Both new references are framed like the first one (1 px = 0.1222 cm). Picture
@@ -126,4 +128,64 @@ const varsity = {
   },
 };
 
-export const CAST = { mustard, sporty, varsity };
+/* ================= student: open blue zip hoodie, white tee, slate jeans, backpack, glasses =================
+ * Reference: char3d/Tech Student Character Turnaround Sheet.png (a turnaround: front, back, sides, three close-up
+ * heads, hands, the props). Its front figure is small (soles on row 560, hair top on row 27, centre column 121.5),
+ * so the body is measured on it at 0.317 cm per pixel and the head on the front close-up (column 137, chin on row
+ * 841) at 0.133 cm per pixel:
+ *   figure     y = (560 - row) * 0.317          x = (col - 121.5) * 0.317
+ *   close-up   y = 137.0 + (841 - row) * 0.133  x = (col - 137) * 0.133
+ * His charcoal jeans, backpack and black glasses are given a little blue: no black and no dark grey is a rule of
+ * this character set (a colour is "dark-neutral" below 25 % lightness with under 20 % saturation). */
+// The close-up head is drawn larger than the figure's: measured on the close-up at 0.133 cm per pixel, then
+// scaled to the figure (chin 137, hair top 165, head 16.5 cm wide): 0.94 across, 0.887 up from the chin.
+const KX = 0.94, KY = 0.887, sx = x => +(x * KX).toFixed(3), sy = y => +(137 + (y - 137) * KY).toFixed(3), pt = ([x, y]) => [sx(x), sy(y)];
+const student = {
+  label: 'Tech student',
+  headDY: 0,
+  palette: {
+    'skin-hi': '#FFD2AE', skin: '#FFC49C', 'skin-shade': '#EEA27C', 'skin-deep': '#CC7452', blush: '#F48A70', lip: '#C9604E', 'lip-soft': '#F2A084', mouth: '#86343A', tongue: '#E07E7A', nail: '#FCD8C6',
+    'hair-light': '#64463E', hair: '#2C1C19', brow: '#24120E', lash: '#1E0E0B', pupil: '#160906',
+    'iris-ring': '#2A1008', 'iris-deep': '#45200F', iris: '#6A3418', 'iris-mid': '#94532A', 'iris-light': '#C07A44', 'eye-white': '#FBF8F5', 'eye-shade': '#C9C2C6',
+    blue: '#2059D9', 'blue-deep': '#1445B9', 'blue-light': '#2E67E7', string: '#2A63E0',
+    hoodie: '#FBF9FC', 'hoodie-deep': '#DCDCE6',                       // the white tee (it takes the inner garment's place)
+    jeans: '#343957', 'jeans-deep': '#282C46', 'jeans-light': '#454A68', sock: '#353A5A',
+    'shoe-white': '#FAFAFC', 'shoe-blue': '#2353C5', 'shoe-sole': '#F4F4F8', lace: '#F6F6F8', steel: '#A3A9B6',
+    pack: '#343A60', 'pack-deep': '#262B4A', led: '#3D8BFF', frame: '#2C3048',
+    strap: '#2B3352', 'watch-face': '#1E2440',
+  },
+  face: {
+    uv: { x0: -10.25, y0: 136.2, size: 20.5 }, eyeUv: { x0: -9.5, y0: 143.0, w: 19, h: 9.5 },
+    // a big round opening behind the lenses (close-up: 5.0 x 3.5 cm, centred 4.4 cm out at 148.75)
+    top: [[1.95, 148.75], [2.45, 149.75], [3.3, 150.35], [4.35, 150.55], [5.4, 150.45], [6.25, 150.0], [6.75, 149.4], [6.95, 148.85]].map(pt),
+    bot: [[1.85, 148.45], [2.05, 147.8], [2.7, 147.3], [3.6, 147.05], [4.75, 147.05], [5.75, 147.35], [6.45, 147.95], [6.95, 148.55]].map(pt),
+    lash: [[1.9, 149.25], [2.4, 150.35], [3.3, 151.0], [4.35, 151.25], [5.45, 151.15], [6.4, 150.7], [7.15, 150.0], [7.6, 149.35]].map(pt),
+    wing: [0.3, -0.3],
+    iris: { x: sx(4.4), y: sy(148.75), rx: 1.55 * KX, ry: 1.62 * KY, r: 1.5 },
+    // thick, nearly straight brows just above the frames, the inner ends close together
+    browTop: [[1.5, 152.9], [2.6, 153.55], [4.0, 153.85], [5.4, 153.8], [6.8, 153.45], [7.9, 152.75], [8.4, 152.2]].map(pt),
+    browBot: [[8.0, 152.0], [6.9, 152.45], [5.5, 152.65], [4.1, 152.6], [2.7, 152.35], [1.6, 151.95]].map(pt),
+    browHinge: pt([4.6, 153.1]),
+    blush: [sx(5.6), sy(145.4), 2.4 * KX, 1.3 * KY, 0.45],
+    nose: { y: sy(144.6), w: 1.8 * KX, tip: pt([0.15, 145.4]), nostril: 0.95 * KX },
+    // a closed smile, corners 3.1 cm out (close-up), the line dipping 0.55 cm
+    mouth: { w: 3.1 * KX, y: sy(142.4), dip: sy(141.85), lower: sy(141.3), open: 1 },
+    crease: 1.0, lowerLash: 0.5,
+  },
+  head: {
+    chin: 137.0, eye: sy(148.75), crown: sy(163.8), depth: 0.94,
+    // wide cheeks, a short rounded chin (close-up rows 838 to 700)
+    a: [[137.0, 0.3], [137.4, 2.5], [138.2, 4.3], [139.0, 5.5], [140.6, 7.0], [142.2, 7.8], [143.6, 8.35], [145.2, 8.75], [147.5, 8.9], [150.5, 8.95], [153.5, 8.8], [156.5, 8.3], [159.5, 7.2], [161.8, 5.4], [163.3, 3.0], [163.8, 0.4]].map(([y, v]) => [sy(y), sx(v)]),
+    nose: { at: [0, sy(144.8), 9.3], r: [1.2, 1.0, 1.3] },
+    ear: { ctr: [sx(10.5), sy(146.0), -1.1], r: [1.9, 3.0, 0.62], tilt: 12 },
+    low: 0.25,
+  },
+  hair: 'student',
+  outfit: 'student',
+  shade: {
+    face: { lit: [0.99, 0.87, 0.8], shade: [0.71, 0.48, 0.42] },
+    hair: { lit: [1.08, 1.05, 1.02], shade: [0.6, 0.55, 0.52], band: [6.4, 2.2, 0.4] },
+  },
+};
+
+export const CAST = { mustard, sporty, varsity, student };

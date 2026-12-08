@@ -292,6 +292,33 @@ slide keep one `pointsW` so the figure keeps its padding.
 Why: the same "hand behind the prop" correction came back a second time (Session 21 slide 33, then Session 22), and
 Session 22 slide 49's wider points column left its figure with no padding.
 
+## R16. The note box is blue, in one colour family
+
+**Feedback, 2026-11-30, on Session 24 (Infrastructure as Code), slide 32:** *"Change the bottom box from orange to blue:
+background, border, and glow ... Persistent rule: In all further sessions and edits, this box stays blue. If it ever
+needs to change to orange, change the background, border, glow, and side borders to orange together, as a single
+color."* The full text is generate-slides standing correction 19. In short: every `note` is `tone: 'info'` with
+`bg: 'blue'` (blue background, border, glow and side bar); never a mix of blue and orange; an orange note changes all
+four parts together.
+
+Why: the engine's default note (an orange-tinted box with a blue side bar) shipped on Session 24 slide 32.
+
+## R17. One lit point at a time, the figure follows, point 1 holds 3 s
+
+**Feedback, 2026-12-01, on Session 24 (Infrastructure as Code), slide 47:** *"The left-side points currently highlight
+two at a time. Change it so only one point is highlighted at any moment. Sync each point with the right-side visual
+... Give the first point a longer initial hold when the slide opens."* Asked whether this holds for future decks:
+*"yeah for the future decks it is the rule for all"*, then 5 s, which the user found "too long": 3 s. The full text is generate-slides standing
+correction 20. In short: no two points share an `at` where the figure highlights them in turn; `pointsLoop: 4` and
+the figure lit from `litAt`, so each point lights its own element and unlights it as it moves on; the engine holds
+point 1 for 3 s when the slide opens.
+
+Why: Session 24 slide 47 lit points 1 and 2 together, its figure walked on its own timer, and point 1 flashed for
+one 380 ms build tick.
+
+**Amended 2026-12-07 (Session 27 review, user):** the sync only on slides where it conveys a key concept (each point
+its own part of the picture), never on every slide; elsewhere `litSync: false`. Full text: correction 20's amendment.
+
 ## Lessons carried from session 1's reviews (so they are not repeated)
 
 Recorded from `../reviews/cloud_computing_fundamentals.tr-comparison*.md`

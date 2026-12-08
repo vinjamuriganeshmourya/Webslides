@@ -81,6 +81,8 @@ skills-lock.json             the pin file for the above
 .claude/
   skills/slide-content-rules/SKILL.md    hard content rules — see next section
   skills/generate-slides/SKILL.md        the whole slide-generation procedure
+  skills/infographics/SKILL.md           ONLY when the user asks for infographics:
+                                         content shape → pattern, rebuilt in our style
   skills/prog-lesson-plan/               VENDORED, verbatim. The pedagogy team's
                                          own lesson-plan system: 10 references,
                                          9 scripts, and the reference

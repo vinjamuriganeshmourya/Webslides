@@ -58,14 +58,15 @@ export function Rich({ text }: { text: string }): ReactNode {
 }
 
 /** A table cell from data: plain words, or words after a row of official marks, with an optional owner tint (Session 12). */
-export function cellNode(c: string | TableCell, key: number): ReactNode {
+/** `dense` (Session 27 T05): the marks in 28 px tiles at 22 px, for a long table that must end above the player bar */
+export function cellNode(c: string | TableCell, key: number, dense = false): ReactNode {
   if (typeof c === 'string') return <Rich key={key} text={c} />
   if (!c.icons?.length) return <Rich key={key} text={c.text} />
   return (
     <span key={key} className="flex items-center gap-2.5">
       <span className="flex shrink-0 items-center gap-1.5">
         {c.icons.map((ic, i) => (
-          <span key={i} aria-hidden className="grid h-[34px] w-[34px] place-items-center rounded-[8px] [&_img]:!h-[24px] [&_img]:!w-[24px] [&_img]:object-contain [&_svg]:h-[18px] [&_svg]:w-[18px]" style={{ background: '#FFFFFF', boxShadow: 'inset 0 0 0 1.5px #2F5BEA2e, 0 3px 8px -6px #1A3BB855' }}>
+          <span key={i} aria-hidden className={dense ? 'grid h-[28px] w-[28px] place-items-center rounded-[7px] [&_img]:!h-[22px] [&_img]:!w-[22px] [&_img]:object-contain [&_svg]:h-[16px] [&_svg]:w-[16px]' : 'grid h-[34px] w-[34px] place-items-center rounded-[8px] [&_img]:!h-[24px] [&_img]:!w-[24px] [&_img]:object-contain [&_svg]:h-[18px] [&_svg]:w-[18px]'} style={{ background: '#FFFFFF', boxShadow: 'inset 0 0 0 1.5px #2F5BEA2e, 0 3px 8px -6px #1A3BB855' }}>
             <span className={STILL_CLS} style={{ animationDelay: `${-(key * 3 + i) * 0.45}s` }}>
               <Icon name={ic} size={24} />
             </span>

@@ -5,7 +5,7 @@
 // measured on his picture row by row; the side profile and the cross-section are the first character's,
 // slid along the height so that chin, eyes and crown land on this character's.
 // Hair: the same sculpted clumps (makeLock in headmodel.js) lying on a dome of this character's size.
-import { V, cone, ellipsoid, rbox, loft, curve } from './sdf.js';
+import { V, cone, ellipsoid, rbox, ring, loft, curve } from './sdf.js';
 import { SIDES } from './skeleton.js';
 import { SKULL, makeLock, dome, hairSurface } from './headmodel.js';
 import { cast, castName } from './cast.js';
@@ -143,7 +143,59 @@ const STYLES = {
     },
   },
 };
+STYLES.student = {
+  /* Thick dark-brown curls, compact on top and widest just above the ears. Measured on the front figure (chin
+   * on row 116, 0.317 cm per pixel): the top at 165, 11 cm across at 164, 20 cm at 161, 25 cm at 158 and 28.6 cm
+   * at 152 to 155, where curls roll out over the temples. Curls hang onto the forehead left of centre down to
+   * 152.5; right of centre one big wave sweeps over the top to his left; the ears stay clear; short curls at the
+   * nape.
+   * Built as a fitted cap covered in curls: each curl is a small fat torus (a loop of hair seen edge-on or
+   * end-on), about 150 of them blended into one surface, so the outline is a mass of loops, not clumps; the
+   * big wave is an arc of larger curls. No sculpted locks. */
+  dome: dome([0, 152.2, -2.0], [11.6, 10.6, 12.0], 2.4),
+  crown: [0.3, 162.6, -2.6],
+  face: { at: [0.5, 140.6, 10.6], half: [7.0, 8.8, 5.6], r: 2.2 },
+  line: { at: [0, 150.4, 2.4] },
+  holes: [],
+  capIn: 0.3,
+  locks() {},
+  curls() {
+    const D = this.dome, line = this.line.at, out = [];
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const surf = dir => { const k = 1 / D.rho(...dir); return V.add(D.C, V.mul(dir, k)); };
+    const normal = q => { const e = 0.05, f = (x, y, z) => D.rho(x - D.C[0], y - D.C[1], z - D.C[2]); return V.norm([f(q[0] + e, q[1], q[2]) - f(q[0] - e, q[1], q[2]), f(q[0], q[1] + e, q[2]) - f(q[0], q[1] - e, q[2]), f(q[0], q[1], q[2] + e) - f(q[0], q[1], q[2] - e)]); };
+    const add = (c, axis, r, tube) => out.push({ c, ax: V.norm(axis), r, tube });
+    const N = 420, GA = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const yy = 1 - 2 * (i + 0.5) / N, rr = Math.sqrt(1 - yy * yy), a = i * GA, dir = [Math.cos(a) * rr, yy, Math.sin(a) * rr];
+      if (dir[1] < -0.45) continue;
+      const q = surf(dir), n = normal(q);
+      if (q[1] < line[1] + 0.52 * (q[2] - line[2]) + (q[2] < -4 ? -1.2 : 0.6)) continue;                // below the hairline: forehead, temples (at the nape, curls hang over the edge)
+      if (Math.abs(q[0]) > 8.6 && q[1] < 151.2 && q[2] > -5.5) continue;                                 // the ears stay clear
+      if (i % 3) continue;                                                                               // every third point of the spiral: about 120 curls
+      const side = Math.abs(q[0]) > 8 && q[1] > 149.5 && q[1] < 158 ? 1 : 0;                             // the temples: bigger curls, standing further out
+      const t1 = V.norm(V.cross(n, [0, 1, 0.001])), t2 = V.cross(n, t1), ang = rnd() * Math.PI * 2;
+      const axis = V.add(V.add(V.mul(t1, Math.cos(ang)), V.mul(t2, Math.sin(ang))), V.mul(n, 0.35 * (rnd() - 0.5)));
+      const r = 1.3 + 0.45 * rnd() + 0.45 * side, tube = r * (0.64 + 0.08 * rnd());                     // fat loops: the hole all but closes
+      add(V.add(q, V.mul(n, 0.35 + 0.9 * side + 0.3 * rnd())), axis, r, tube);
+    }
+    // curls hanging onto the forehead, left of centre (the reference's fringe), seen edge-on from the front
+    for (const [x, y, z, r] of [[-6.6, 155.2, 10.3, 1.5], [-4.4, 154.6, 11.2, 1.45], [-2.0, 155.2, 11.7, 1.4], [0.4, 156.2, 11.8, 1.3], [-5.4, 157.2, 11.0, 1.55], [-2.4, 157.6, 11.6, 1.55]])
+      add([x, y, z], [1, 0.25 * (rnd() - 0.5), 0.35], r, r * 0.66);
+    // the big wave: an arc of larger curls up off the forehead right of centre, over the top, down to his left
+    for (const [x, y, z] of [[1.4, 160.6, 10.0], [3.8, 162.6, 8.8], [6.6, 163.0, 7.0], [9.2, 161.6, 5.6], [11.2, 159.0, 4.6]])
+      add([x, y, z], [0.15, 0.3, 1], 2.1, 1.4);
+    return out;
+  },
+};
+PIC.student = (c, r) => [(c - 121.5) * 0.317, (560 - r) * 0.317];
+
 export const hairStyle = () => STYLES[cast().hair || castName()];
+// the front of this character's face at (x, y): the glasses sit on it
+export function castFaceZ(x, y) {
+  const S = skullCurves(), z0 = S.z0(y), a = S.a(y), n = S.n(y);
+  return z0 + (S.zf(y) - z0) * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / a), n)), 1 / n);
+}
 export { PIC };
 
 export function castLocks() {
@@ -167,6 +219,32 @@ export function castHair(lin, L) {
   p.push(cone([0, 126 + dy, 0], [0, 141.5 + dy, -0.4], 5.2, 5.7, { op: 'sub', k: 1.0 }));
   for (const [c, r] of st.holes || []) p.push(ellipsoid(c, r, undefined, { op: 'sub', k: 0.8 }));
   for (const l of L) p.push({ op: 'add', k: 0.45, sigma: 1.3, csig: 0.45, bone: l.bone === 'head' ? 'head' : l.weights, color: base.map(v => Math.min(1, v * l.shade)), sd: l.sd, lo: l.lo, hi: l.hi });
+  for (const c of curlsOf(st)) p.push(ring(c.c, c.frame, c.r, c.r, c.tube, 1, { op: 'add', k: 0.42, sigma: 1.3, csig: 0.45, bone: 'head', color: base }));
   return p;
 }
-export const castHairSurface = L => hairSurface(L, hairStyle().crown);
+// a style's curls with the frame each torus is built in (ring(): its second axis is the torus axis)
+const CURLS = new Map();
+function curlsOf(st) {
+  if (!st.curls) return [];
+  if (!CURLS.has(st)) CURLS.set(st, st.curls().map(c => { const u = V.norm(V.cross(c.ax, Math.abs(c.ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])); return { ...c, frame: [u, c.ax, V.cross(u, c.ax)], u, w: V.cross(u, c.ax) }; }));
+  return CURLS.get(st);
+}
+// strands run round each curl; elsewhere as the locks and the cap say
+export const castHairSurface = L => {
+  const st = hairStyle(), base = hairSurface(L, st.crown), C = curlsOf(st);
+  if (!C.length) return base;
+  return (x, y, z, nx, ny, nz, o) => {
+    base(x, y, z, nx, ny, nz, o);
+    let best = 0.6, hit = null, bv = 0, ang = 0;
+    for (let i = 0; i < C.length; i++) {
+      const c = C[i], px = x - c.c[0], py = y - c.c[1], pz = z - c.c[2];
+      if (Math.abs(px) > c.r + c.tube + 1 || Math.abs(py) > c.r + c.tube + 1 || Math.abs(pz) > c.r + c.tube + 1) continue;
+      const v = px * c.ax[0] + py * c.ax[1] + pz * c.ax[2], ru = px * c.u[0] + py * c.u[1] + pz * c.u[2], rw = px * c.w[0] + py * c.w[1] + pz * c.w[2];
+      const d = Math.hypot(Math.hypot(ru, rw) - c.r, v) - c.tube;
+      if (d < best) { best = d; hit = i; bv = v; ang = Math.atan2(rw, ru); }
+    }
+    if (hit === null) return;
+    const c = C[hit], tg = V.add(V.mul(c.w, Math.cos(ang)), V.mul(c.u, -Math.sin(ang)));               // round the loop
+    o.axis[0] = tg[0]; o.axis[1] = tg[1]; o.axis[2] = tg[2];                                           // the strand pattern stays the cap's (continuous across curls)
+  };
+};

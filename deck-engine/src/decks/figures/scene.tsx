@@ -579,7 +579,9 @@ export function useCycle(n: number, ms = 2400, still = 0, presses = n - 1): numb
  */
 export const BUILD_MS = 380
 export const BUILD_LEAD = 360
-export function useBuild(n: number, ms = BUILD_MS, lead = BUILD_LEAD): number {
+/* `first`: how long step 1 holds before step 2 (default `ms`, the old behaviour). Points/lead slides on `pointsLoop`
+   pass FIRST_HOLD so the first point is not rushed when the slide opens (Session 24 review, 2026-12-01, slide 47). */
+export function useBuild(n: number, ms = BUILD_MS, lead = BUILD_LEAD, first = ms): number {
   const instant = useInstant()
   const auto = useAutoAnim()
   const held = STILL || REDUCED || instant
@@ -594,7 +596,8 @@ export function useBuild(n: number, ms = BUILD_MS, lead = BUILD_LEAD): number {
     let cur = 0
     const t0 = performance.now()
     const tick = (now: number) => {
-      const next = Math.min(last, Math.max(0, Math.floor((now - t0 - lead) / ms) + 1))
+      const e = now - t0 - lead
+      const next = Math.min(last, e < 0 ? 0 : e < first ? 1 : Math.floor((e - first) / ms) + 2)
       if (next !== cur) {
         cur = next
         setK(next)
@@ -603,7 +606,7 @@ export function useBuild(n: number, ms = BUILD_MS, lead = BUILD_LEAD): number {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [held, stepped, last, ms, lead])
+  }, [held, stepped, last, ms, lead, first])
   if (held) return last
   if (stepped) return Math.min(last, s)
   return k

@@ -16,6 +16,8 @@ import { BulletLine, FX_CSS, FX_CSS_2, FX_CSS_3, LitFigure } from '@/decks/figur
 import { VisualTable } from '@/decks/figures/net/vtable'
 import { IsoAnalogy } from '@/decks/figures/iso/frames'
 import { css as CUSTOM_CSS, slides as customSlides } from '@custom'
+import { igCss } from './infographics'
+import { PointForm } from './infographics/point-forms'
 import deckData, { dims } from 'virtual:deck'
 import { Icon, Rich, cellNode, cellTone } from './icon'
 import { FigureView, figureSteps } from './figures'
@@ -45,7 +47,7 @@ const LEAD_CSS = `p.text-body-lg { white-space: pre-line; }`
 if (typeof document !== 'undefined' && !document.getElementById('cc-css')) {
   const el = document.createElement('style')
   el.id = 'cc-css'
-  el.textContent = ART_CSS + SCENE_CSS + MOTION_CSS + NET_CSS + FX_CSS + FX_CSS_2 + FX_CSS_3 + (CUSTOM_CSS ?? '') + `[data-spec] .grid.items-end > .uppercase.tracking-wider { text-transform: none; letter-spacing: 0.01em }` + DIAGRAM_CSS + LEAD_CSS
+  el.textContent = ART_CSS + SCENE_CSS + MOTION_CSS + NET_CSS + FX_CSS + FX_CSS_2 + FX_CSS_3 + igCss + (CUSTOM_CSS ?? '') + `[data-spec] .grid.items-end > .uppercase.tracking-wider { text-transform: none; letter-spacing: 0.01em }` + DIAGRAM_CSS + LEAD_CSS
   document.head.appendChild(el)
   if (STILL) document.documentElement.classList.add('cc-still')
   if (document.body) mountClayDefs()
@@ -78,11 +80,22 @@ const litOf = (points: Point[], step: number) => points.flatMap((p, i) => ((p.at
 
 /* ── the content layouts ── */
 
+/** standing correction 20 (Session 24 review, 2026-12-01, slide 47: "give the first point a longer initial hold"; 5 s, then 3 s on the user's word the same day):
+    on a slide whose points light one at a time (`pointsLoop`), the auto-played build holds point 1 for 3 s when the
+    slide opens before it moves on; `firstHold` (seconds) overrides it for one slide */
+export const FIRST_HOLD_S = 3
+const firstHold = (s: { pointsLoop?: number; firstHold?: number }, n: number) =>
+  s.pointsLoop && n > 1 ? (s.firstHold ?? FIRST_HOLD_S) * 1000 : undefined
+/** the auto-played build's [step ms, first-step ms]: `buildS` (evenly spaced, Session 27, 2026-12-07) or the pointsLoop pace */
+const buildPace = (s: { pointsLoop?: number; firstHold?: number; buildS?: number }, n: number): [number | undefined, number | undefined] =>
+  s.buildS ? [s.buildS * 1000, s.buildS * 1000] : [s.pointsLoop ? s.pointsLoop * 1000 : undefined, firstHold(s, n)]
+
 function Points({ s }: { s: Extract<Slide, { layout: 'points' }> }) {
   const n = s.figure ? figureSteps(s.figure) : s.points.length
   // pointsLoop: the auto-played build also steps at the loop's pace, so the first point holds as long as each loop
   // beat instead of flashing for one 380 ms build tick (S19 review 2026-11-27)
-  const step = useBuild(n + 1, s.pointsLoop ? s.pointsLoop * 1000 : undefined)
+  const [paceMs, firstMs] = buildPace(s, n)
+  const step = useBuild(n + 1, paceMs, undefined, firstMs)
   // pointsLoop: once built, the lit point cycles (starting on the last, the one just pressed) and the figure follows
   const cyc = useCycle(n, !!s.pointsLoop && step >= n, (s.pointsLoop ?? 4) * 1000)
   const litStep = cyc >= 0 ? ((cyc + n - 1) % n) + 1 : step
@@ -94,10 +107,12 @@ function Points({ s }: { s: Extract<Slide, { layout: 'points' }> }) {
       lead={s.lead}
       lesson={SESSION}
       points={pts(s.points) as { icon: ReactNode; text: ReactNode }[]}
-      lit={STILL ? -1 : litOf(s.points, litStep)}
+      lit={STILL || s.litSync === false ? -1 : litOf(s.points, litStep)}
       pointsW={s.pointsW ?? 452}
+      pointsNode={s.pointsForm ? <PointForm form={s.pointsForm} points={s.points} lit={STILL || s.litSync === false ? -1 : litOf(s.points, litStep)} w={s.pointsW ?? 452} h={s.figH ?? 380} /> : undefined}
+      figOut={s.figOut ?? 0}
       figH={s.figH ?? 380}
-      figure={s.figure ? <Fit w={BOX_W - (s.pointsW ?? 452) - 24} h={s.figH ?? 380}><FigureView fig={s.figure} step={step} litAt={s.pointsLoop ? litStep : undefined} /></Fit> : null}
+      figure={s.figure ? <Fit w={BOX_W - (s.pointsW ?? 452) - 24 + (s.figOut ?? 0)} h={s.figH ?? 380} canvas={s.figure.type === 'kit' && String(s.figure.name).startsWith('ig-')}><FigureView fig={s.figure} step={step} litAt={s.litSync === false ? 0 : s.pointsLoop ? litStep : undefined} /></Fit> : null}
       note={s.note ? <NoteBox tone={s.note.tone === 'warn' ? colors.accent : colors.brand} bg={s.note.bg === 'blue' ? 'linear-gradient(135deg, #F0F5FF 0%, #DDE8FF 100%)' : undefined} rim={s.note.bg === 'blue' ? '#B9CEFB' : undefined} glow={s.note.bg === 'blue' ? 'rgba(45,99,251,0.45)' : undefined}><Rich text={s.note.text} /></NoteBox> : undefined}
     />
   )
@@ -107,15 +122,22 @@ function Points({ s }: { s: Extract<Slide, { layout: 'points' }> }) {
  * A figure wider or taller than the points layout's stage is scaled down to fit and centred, never clipped
  * (Session 6, 2026-11-06: five custom figures drawn wider than the space `pointsW` left them). A figure that
  * fits is untouched (scale 1). The inner box keeps the stage's size, so `w-full` figures still fill it.
+ * `canvas`: the figure is drawn on a fixed canvas (the `ig-` infographic patterns, 566 x 380), so it is sized from that
+ * canvas's own box, never from what pokes past it for a moment (a part entering with a lift, a tipping balance, a
+ * bracket changing width). Measured from the scroll size, Session 26 slide 10's figure changed size as its points lit
+ * (0.98 / 0.83, 2026-12-02); the user: "one standard size, not dynamically changing the size".
  */
-function Fit({ w, h, children }: { w: number; h: number; children: ReactNode }) {
+function Fit({ w, h, canvas = false, children }: { w: number; h: number; canvas?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState({ k: 1, sw: w, sh: h })
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    const sw = Math.max(w, el.scrollWidth)
-    const sh = Math.max(h, el.scrollHeight)
+    /* the canvas, or the `Frame` wrapper round it: layout sizes, which no transform changes */
+    const c1 = canvas ? (el.firstElementChild as HTMLElement | null) : null
+    const c2 = c1?.firstElementChild as HTMLElement | null | undefined
+    const sw = Math.max(w, c1 ? Math.max(c1.offsetWidth, c2?.offsetWidth ?? 0) : el.scrollWidth)
+    const sh = Math.max(h, c1 ? Math.max(c1.offsetHeight, c2?.offsetHeight ?? 0) : el.scrollHeight)
     const k = Math.min(1, w / sw, h / sh)
     if (Math.abs(k - fit.k) > 0.004 || sw !== fit.sw || sh !== fit.sh) setFit({ k, sw, sh })
   })
@@ -129,7 +151,8 @@ function Fit({ w, h, children }: { w: number; h: number; children: ReactNode }) 
 
 function Lead({ s }: { s: Extract<Slide, { layout: 'lead' }> }) {
   const n = figureSteps(s.figure)
-  const step = useBuild(n + 1, s.pointsLoop ? s.pointsLoop * 1000 : undefined)
+  const [paceMs, firstMs] = buildPace(s, n)
+  const step = useBuild(n + 1, paceMs, undefined, firstMs)
   const cyc = useCycle(n, !!s.pointsLoop && step >= n, (s.pointsLoop ?? 4) * 1000)
   const litStep = cyc >= 0 ? ((cyc + n - 1) % n) + 1 : step
   const w = s.figW ?? 760
@@ -142,9 +165,15 @@ function Lead({ s }: { s: Extract<Slide, { layout: 'lead' }> }) {
             <Rich text={s.lead} />
           </p>
         )}
-        <Stage w={w} h={h}>
-          <FigureView fig={s.figure} step={step} w={w} h={h} litAt={s.pointsLoop ? litStep : undefined} />
-        </Stage>
+        {s.bare ? (
+          <div className="relative shrink-0" style={{ width: w, height: h }}>
+            <FigureView fig={s.figure} step={step} w={w} h={h} litAt={s.pointsLoop ? litStep : undefined} />
+          </div>
+        ) : (
+          <Stage w={w} h={h}>
+            <FigureView fig={s.figure} step={step} w={w} h={h} litAt={s.pointsLoop ? litStep : undefined} />
+          </Stage>
+        )}
       </div>
     </Card>
   )
@@ -162,12 +191,17 @@ function Table({ s }: { s: Extract<Slide, { layout: 'table' }> }) {
           logo={!!t.logo}
           bigIcons={t.bigIcons}
           compact={!!t.compact}
+          dense={!!t.dense}
+          heat={!!t.heat}
+          freshMs={t.freshMs}
           columns={t.columns.map((c) => ({ label: c.label, weight: c.weight, bare: t.logo === 'bare' && !!c.icon?.startsWith('img:'), icon: c.icon ? <Icon name={c.icon} size={16} /> : undefined }))}
-          rows={t.rows.map((r) => ({ icon: r.icon ? <Icon name={r.icon} size={18} /> : undefined, cells: r.cells.map((c, i) => cellNode(c, i)), tones: r.cells.map(cellTone) }))}
+          rows={t.rows.map((r) => ({ icon: r.icon ? <Icon name={r.icon} size={t.dense ? 16 : 18} /> : undefined, cells: r.cells.map((c, i) => cellNode(c, i, !!t.dense)), tones: r.cells.map(cellTone) }))}
         />
         {s.note && (
           <div className="mt-4">
-            <NoteBox tone={s.note.tone === 'warn' ? colors.accent : colors.brand}>
+            {/* `bg: 'blue'` as on the points and screenshot layouts (standing correction 19; Session 27 T12, 2026-12-07:
+                the table layout dropped it and drew the orange-tinted default) */}
+            <NoteBox tone={s.note.tone === 'warn' ? colors.accent : colors.brand} bg={s.note.bg === 'blue' ? 'linear-gradient(135deg, #F0F5FF 0%, #DDE8FF 100%)' : undefined} rim={s.note.bg === 'blue' ? '#B9CEFB' : undefined} glow={s.note.bg === 'blue' ? 'rgba(45,99,251,0.45)' : undefined}>
               <Rich text={s.note.text} />
             </NoteBox>
           </div>

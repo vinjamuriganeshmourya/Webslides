@@ -51,6 +51,11 @@ export type Ico3DName =
   | 'folder'
   | 'stop'
   | 'photo'
+  | 'plugin' | 'graph' | 'form'
+  | 'warn'
+  /* S27 builder c */ | 'bank' | 'hospital'
+  /* S27 builder e */ | 'cloud-sky' | 'cloud-navy'
+  /* S27 builder d */ | 'unlink'
 
 export type Badge = 'check' | 'cross' | 'plus' | 'minus' | 'lock' | 'clock' | 'star' | 'alert'
 
@@ -483,6 +488,43 @@ const DRAW: Record<Ico3DName, (id: string) => ReactNode> = {
       <circle cx={32} cy={36} r={3.4} fill="#FFFFFF" />
     </>
   ),
+  /* a warning triangle (⚠): a value exposed where it should not be (Session 24 review, 2026-11-30: sensitive values still in state) */
+  /* S27 builder c: ig-region-map (Session 27 Multi-Cloud Deployment, T03 sector rules) */
+  /* a bank: a blue pediment with a gold coin, four sky columns, a navy stepped base */
+  bank: (id) => (
+    <>
+      <Shadow id={id} rx={26} />
+      <Block id={id} x={5} y={49} w={54} h={7} r={2.2} t="navy" dz={2.5} gloss={false} />
+      <Block id={id} x={9} y={43.5} w={46} h={6.5} r={2} t="blue" dz={2} gloss={false} />
+      {[13.5, 24.5, 35, 45.5].map((x) => <Block key={x} id={id} x={x} y={25} w={5.5} h={18.5} r={1.6} t="sky" dz={1.2} gloss={false} />)}
+      <Block id={id} x={8} y={19.5} w={48} h={6} r={2} t="blue" dz={2} gloss={false} />
+      <Solid id={id} t="blue" dz={2.4} d="M 32 3.5 L 58.5 17.6 Q 60 19.5 57.6 19.5 H 6.4 Q 4 19.5 5.5 17.6 Z" gloss="M 32 7.2 L 46 14.8 H 18 Z" />
+      <Ball id={id} cx={32} cy={13.4} r={3.6} t="gold" />
+    </>
+  ),
+  /* a hospital: a blue tower between two sky wings, rows of windows, a white roundel with a red cross */
+  hospital: (id) => (
+    <>
+      <Shadow id={id} rx={26} />
+      <Block id={id} x={4} y={26} w={16} h={30} r={3} t="sky" dz={3} />
+      <Block id={id} x={44} y={26} w={16} h={30} r={3} t="sky" dz={3} />
+      {[33, 43].map((y) => [8, 48].map((x) => <rect key={`${x}${y}`} x={x} y={y} width={8} height={5.5} rx={1.2} fill="#F1F5FF" />))}
+      <Block id={id} x={17} y={8} w={30} h={48} r={3.5} t="blue" dz={3} />
+      {[36].map((y) => [21, 37].map((x) => <rect key={`${x}${y}`} x={x} y={y} width={6} height={5} rx={1.2} fill="#DCE8FF" />))}
+      <rect x={27.5} y={45} width={9} height={11} rx={1.6} fill={T.navy[1]} />
+      <circle cx={32} cy={22.5} r={10} fill={side('paper')} transform="translate(0 1.4)" />
+      <circle cx={32} cy={22.5} r={10} fill={L(id, 'paper')} />
+      <path d="M 29.4 15.8 H 34.6 V 19.9 H 38.7 V 25.1 H 34.6 V 29.2 H 29.4 V 25.1 H 25.3 V 19.9 H 29.4 Z" fill={T.red[1]} />
+    </>
+  ),
+  warn: (id) => (
+    <>
+      <Shadow id={id} rx={22} />
+      <Solid id={id} t="orange" d="M 28.5 9 Q 32 3.5 35.5 9 L 58 47 Q 60.5 52 55 52 H 9 Q 3.5 52 6 47 Z" gloss="M 29.5 13 Q 32 9 34.5 13 L 41 24 C 36 22.5 28 22.5 23 24 Z" />
+      <rect x={29} y={20} width={6} height={17} rx={3} fill="#FFFFFF" />
+      <circle cx={32} cy={43.5} r={3.4} fill="#FFFFFF" />
+    </>
+  ),
   log: (id) => (
     <>
       <Shadow id={id} rx={18} />
@@ -664,6 +706,19 @@ const DRAW: Record<Ico3DName, (id: string) => ReactNode> = {
     </>
   ),
   asterisk: (id) => (<><Shadow id={id} rx={17} /><Ball id={id} cx={32} cy={31} r={23} t="orange" /><W d="M 32 18 V 44 M 20.7 24.5 L 43.3 37.5 M 43.3 24.5 L 20.7 37.5" w={5} /></>),
+  /* S27 builder d: a chain link snapped in two (the TR's "red break icon", Session 27 T09), red for meaning, sparks in the gap */
+  unlink: (id) => (
+    <>
+      <Shadow id={id} rx={23} />
+      <g transform="rotate(-40 32 32)">
+        <path d="M 27 24 H 14 A 8 8 0 0 0 14 40 H 27" fill="none" stroke={side('red')} strokeWidth="7" strokeLinecap="round" transform="translate(0 2.5)" />
+        <path d="M 27 24 H 14 A 8 8 0 0 0 14 40 H 27" fill="none" stroke={L(id, 'red')} strokeWidth="6" strokeLinecap="round" />
+        <path d="M 37 24 H 50 A 8 8 0 0 1 50 40 H 37" fill="none" stroke={side('red')} strokeWidth="7" strokeLinecap="round" transform="translate(0 2.5)" />
+        <path d="M 37 24 H 50 A 8 8 0 0 1 50 40 H 37" fill="none" stroke={L(id, 'red')} strokeWidth="6" strokeLinecap="round" />
+      </g>
+      <W d="M 31 15 L 29 9 M 37 17 L 41 12 M 27 48 L 23 53 M 33 47 L 35 53" w={2.6} c={T.gold[2]} />
+    </>
+  ),
   link: (id) => (
     <>
       <Shadow id={id} rx={22} />
@@ -1748,6 +1803,59 @@ const DRAW: Record<Ico3DName, (id: string) => ReactNode> = {
       <Ball id={id} cx={31} cy={35.5} r={1.4} t="sky" />
       <path d="M 29 15 V 28 L 21 40" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.7" />
       <Block id={id} x={22.5} y={6} w={19} h={7} r={3} t="navy" dz={2} />
+    </>
+  ),
+  /* a provider plugin (Session 24, TR 8-9): a blue plug body with two gold prongs and a navy cable */
+  plugin: (id) => (
+    <>
+      <Shadow id={id} rx={21} />
+      <W d="M 32 46 V 52 Q 32 56 36 56 H 50" w={4.4} c={T.navy[1]} />
+      <Block id={id} x={26} y={6} w={4.6} h={12} r={2} t="gold" dz={1.5} />
+      <Block id={id} x={34} y={6} w={4.6} h={12} r={2} t="gold" dz={1.5} />
+      <Block id={id} x={16} y={16} w={32} h={24} r={7} t="blue" dz={3.5} />
+      <Block id={id} x={24} y={38} w={16} h={9} r={3} t="navy" dz={2} />
+      <rect x={22} y={24} width={20} height={3.4} rx={1.7} fill="#FFFFFF" opacity="0.55" />
+    </>
+  ),
+  /* a dependency graph (Session 24, TR 8 and 12): three node balls joined by navy edges, one gold leaf node */
+  graph: (id) => (
+    <>
+      <Shadow id={id} rx={22} />
+      <W d="M 18 18 L 32 32 M 18 18 L 18 46 M 32 32 L 46 46 M 32 32 L 48 16" w={3.4} c={T.navy[1]} />
+      <Ball id={id} cx={18} cy={18} r={7.5} t="blue" />
+      <Ball id={id} cx={32} cy={32} r={7.5} t="blue" />
+      <Ball id={id} cx={18} cy={47} r={6} t="sky" />
+      <Ball id={id} cx={47} cy={47} r={6.5} t="sky" />
+      <Ball id={id} cx={48} cy={16} r={6} t="gold" />
+    </>
+  ),
+  /* a blank form on a clipboard (Session 24, TR 17 and 20's input variables): paper sheet, navy clip, empty field boxes */
+  form: (id) => (
+    <>
+      <Shadow id={id} rx={20} />
+      <Block id={id} x={12} y={8} w={40} h={50} r={5} t="blue" dz={3} />
+      <Block id={id} x={16} y={13} w={32} h={41} r={3} t="paper" dz={0} gloss={false} />
+      <Block id={id} x={24} y={4} w={16} h={8} r={3} t="navy" dz={2} />
+      {[20, 30, 40].map((y) => (
+        <g key={y}>
+          <rect x={20} y={y} width={8} height={2.8} rx={1.4} fill="#B7C6E4" />
+          <rect x={30} y={y - 2} width={14} height={6.4} rx={1.6} fill="#FFFFFF" stroke="#9FB4DD" strokeWidth="1.1" />
+        </g>
+      ))}
+    </>
+  ),
+  /* S27 builder e: the cloud in a light and a deep tint (Session 27 T11, three generic clouds light / mid / deep;
+     the mid one is `cloud`) */
+  'cloud-sky': (id) => (
+    <>
+      <Shadow id={id} rx={24} />
+      <Solid id={id} t="sky" d="M 17 50 A 12 12 0 0 1 15 26 A 15 15 0 0 1 43 21 A 12 12 0 0 1 49 50 Z" gloss="M 18 30 A 12 12 0 0 1 40 22 C 32 23 24 26 18 30 Z" />
+    </>
+  ),
+  'cloud-navy': (id) => (
+    <>
+      <Shadow id={id} rx={24} />
+      <Solid id={id} t="navy" d="M 17 50 A 12 12 0 0 1 15 26 A 15 15 0 0 1 43 21 A 12 12 0 0 1 49 50 Z" gloss="M 18 30 A 12 12 0 0 1 40 22 C 32 23 24 26 18 30 Z" />
     </>
   ),
 }

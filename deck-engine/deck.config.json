@@ -1,8 +1,8 @@
 {
-  "name": "building_with_containers",
-  "title": "Building with Containers",
-  "htmlName": "building-with-containers",
-  "slideCount": 56,
+  "name": "cloud_threats_and_attacks",
+  "title": "Cloud Threats & Attacks",
+  "htmlName": "cloud-threats-and-attacks",
+  "slideCount": 50,
   "devPort": 5290,
-  "deckDir": "/home/nxtwave/Desktop/webslides/Outputdecks/cloudcomputing/building_with_containers"
+  "deckDir": "/home/nxtwave/Desktop/webslides/Outputdecks/cloudcomputing/cloud_threats_and_attacks"
 }

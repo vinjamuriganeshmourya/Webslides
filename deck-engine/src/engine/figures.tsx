@@ -4,6 +4,7 @@ import { VisualTable } from '@/decks/figures/net/vtable'
 import { figures as customFigures } from '@custom'
 import { Diagram, diagramSteps } from './Diagram'
 import { Icon, cellNode, cellTone } from './icon'
+import { INFOGRAPHICS } from './infographics'
 import type { Figure } from './types'
 
 /**
@@ -16,6 +17,8 @@ import type { Figure } from './types'
 const KIT: Record<string, ComponentType<Record<string, unknown>>> = {
   BigVpc: BigVpc as unknown as ComponentType<Record<string, unknown>>,
   VpcScene: VpcScene as unknown as ComponentType<Record<string, unknown>>,
+  /* the infographic patterns (`ig-<pattern>`, src/engine/infographics/, first deck Session 26) */
+  ...INFOGRAPHICS,
 }
 
 /** how many presses the figure builds over (0 = shown whole) */
@@ -38,6 +41,9 @@ export function FigureView({ fig, step, w, h, litAt }: { fig: Figure; step: numb
           size={fig.size ?? 16}
           shown={step}
           highlight={fig.highlight ?? []}
+          compact={!!fig.compact}
+          heat={!!fig.heat}
+          freshMs={fig.freshMs}
           columns={fig.columns.map((c) => ({ label: c.label, weight: c.weight, icon: c.icon ? <Icon name={c.icon} size={16} /> : undefined }))}
           rows={fig.rows.map((r) => ({ icon: r.icon ? <Icon name={r.icon} size={18} /> : undefined, cells: r.cells.map((c, i) => cellNode(c, i)), tones: r.cells.map(cellTone) }))}
         />
@@ -45,7 +51,7 @@ export function FigureView({ fig, step, w, h, litAt }: { fig: Figure; step: numb
     case 'kit': {
       const K = KIT[fig.name]
       if (!K) throw new Error(`[deck] no kit figure "${fig.name}" (known: ${Object.keys(KIT).join(', ')})`)
-      return <K step={step} w={w} h={h} {...(fig.props ?? {})} />
+      return <K step={step} w={w} h={h} {...(litAt !== undefined ? { litAt } : {})} {...(fig.props ?? {})} />
     }
     case 'custom': {
       const C = (customFigures as Record<string, ComponentType<Record<string, unknown>>>)[fig.name]

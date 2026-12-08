@@ -26,7 +26,17 @@ illustrations/<course>/<n>_<session>/
                 what they draw; `common/` for the ones every deck of that course shares
 spot/           3D modelled object icons — PNG cutouts
 cast/           3D people, cut out — PNG cutouts
+infographics/   textless infographic shapes — SVG. reference/ (as supplied), brand/ (recoloured),
+                drafts/ (new, same language); make.py builds brand/ and drafts/; index.html browses
 ```
+
+`infographics/` came from the user on 2026-12-04: six textless reference shapes exported from a Figma
+"Python Full Stack Project – Thumbnail" frame, kept as supplied in `reference/` and never edited. The user asked
+for them in our brand colours, so `brand/` is the same geometry on the blue ramp `#8AABFD` `#4C7AFD` `#2D63FB`
+`#0146C7` `#00254B` (light to dark), number circles on surface `#F5F8FF`; `drafts/` holds twelve new shapes
+drawn in the same language (chevrons, stair bars, ring, honeycomb, pyramid, funnel, pin timeline, Venn, hub,
+ribbon list, arrow cycle, progress tracks). Change a colour in `make.py` and rerun `python3 -I make.py`, never
+hand-edit `brand/` or `drafts/`. Orange `#FF8A3D` is not baked in: a slide adds it to its one lit part.
 
 Current `tech/` set, tooling and frameworks: `container-white` · `django` ·
 `docker` · `docker-white` · `git` · `github` · `jenkins` · `linux` · `macos` ·
@@ -39,12 +49,21 @@ for Cloud Computing session 18, Cloud-Native Applications (2026-11-20).
 `traefik` (PNG, 600 px, Traefik Labs' own logo from the `traefik/traefik` repo, `docs/content/assets/img/traefik.logo.png`)
 was added for Cloud Computing session 21, Kubernetes in Practice (2026-11-23).
 
+`grpc` (SVG, the CNCF artwork colour icon, `cncf/artwork` `projects/grpc/icon/color/grpc-icon-color.svg`) was added for
+Cloud Computing session 27, Multi-Cloud Deployment (2026-12-07).
+
 `gitlab`, `bitbucket`, `jira` and `githubactions` (SVG, the devicon `-original` colour marks, devicon v2.16.0) were added
 for Cloud Computing session 22, DevOps & CI/CD Fundamentals (2026-11-24).
 
 `postgresql`, `debian` and `flask` (SVG, the devicon `-original` colour marks, devicon v2.16.0) and `alpinelinux` (SVG,
 the Simple Icons 13.21.0 path in Alpine Linux's own brand blue `#0D597F`) were added for Cloud Computing session 19,
 Building with Containers (2026-11-27).
+
+`terraform` (SVG, the devicon `-original` colour mark, devicon v2.16.0) was added for Cloud Computing session 24,
+Infrastructure as Code (2026-11-30). `aws/service/cloudformation.svg` came the same day from the `aws-icons` npm
+package's copy of the official Architecture Icons (`Arch_AWS-CloudFormation_48`, the same mark at the 48 size).
+`aws/service/appconfig.svg` came from the same package (`aws-icons` 3.3.0, `Arch_AWS-AppConfig_48`) for Cloud Computing
+session 26, Deployment Strategies & Rollback (2026-12-02).
 
 `github` and `jenkins` were added for Deployment session 7, from devicon at
 512px. `git` and `github` are different marks and both are needed: session 7

@@ -48,9 +48,9 @@ will not read \`rig.json\` from disk it uses the copy inside the bundle. Nothing
 - To run the checks: \`node tests/acceptance.mjs\` with the folder served as above.
 - To compare with the reference: \`node tests/compare.mjs out/\` writes \`compare-full.png\`, \`compare-face.png\`, \`compare-wave.png\` and \`thickness.json\`.
 
-## The three characters
+## The four characters
 
-One bundle holds three characters on the same skeleton and the same \`rig.json\`. Pick one with the
+One bundle holds four characters on the same skeleton and the same \`rig.json\`. Pick one with the
 **Character** menu at the top of the panel, with \`?c=\` in the address (\`preview.html?c=sporty\`), or by
 setting \`window.CHAR3D_CAST\` before the script loads. Each is built when the page opens (about 10 to 12 s).
 
@@ -59,6 +59,7 @@ setting \`window.CHAR3D_CAST\` before the script loads. Each is built when the p
 | \`mustard\` | the mustard-hoodie boy, the first character | \`assets/illustrations/Mustard Hoodie Boy in 3D Style.png\` |
 | \`sporty\` | colour-block puffer jacket over a cream hoodie, olive cargo joggers, white court sneakers, watch | \`Sporty 3D Boy Character Render.png\` (this folder) |
 | \`varsity\` | maroon varsity jacket with a "B" patch, the cream hoodie's hood over it, baggy blue cargo jeans, maroon high-tops, watch | \`Stylized Boy with Side-Swept Hair.png\` (this folder) |
+| \`student\` | curly hair, round glasses, an open royal-blue zip hoodie (sleeves pushed up) over a white tee, slate jeans with rolled cuffs, white court sneakers with two blue stripes, backpack, watch | \`Tech Student Character Turnaround Sheet.png\` (this folder) |
 
 **What they share:** the skeleton, every joint and limit, the IK chains and the physics (\`rig.json\` is one
 file), the hands, the light, and the way every surface is made (blended shapes, one closed skinned mesh per
@@ -66,15 +67,25 @@ material, generated PBR sets, tinted baked shade, cartoon face and hair).
 
 **What each has of his own:** a head shape (the front outline measured row by row on his picture; the side
 profile is the first character's, slid to his chin, eyes and crown), a face drawing (eyes, brows, nose, mouth,
-blush, brown irises), a hairstyle (sculpted clumps on a dome of his own size), skin, hair and eye colours, and
-the clothes. The varsity boy's neck and face are longer: his head sits 2.7 cm higher on the same skeleton.
+blush, brown irises), a hairstyle (sculpted clumps on a dome of his own size; the student's is a fitted cap
+covered in about 120 small curls, each a fat torus, which is what reads as curly hair), skin, hair and eye
+colours, and the clothes. The varsity boy's neck and face are longer: his head sits 2.7 cm higher on the same
+skeleton.
+
+**The student** is measured on a turnaround sheet, not a single render: the body on its small front figure
+(0.317 cm per pixel), the head on its front close-up, scaled to the figure (the close-up is drawn larger). He
+brings four things of his own: **glasses** (rounded frames, bridge and temples on the head bone, no lens
+surface), a **backpack** with a light line and straps that come over the shoulders from under the hood,
+**sleeves pushed up** to mid-forearm (the bare forearm is one surface with the hand), and **rolled cuffs**.
+His charcoal jeans, backpack and black frames are a deep slate blue instead: no black and no dark grey is a
+rule of this set. \`python3 -I tests/frame-student.py\` frames his front figure for \`compare.mjs\`.
 
 | Sources | What is in them |
 |---|---|
 | \`src/cast.js\` | the list: palettes, face measurements, head outlines, shade tones |
-| \`src/hair2.js\` | the new heads and both hairstyles |
+| \`src/hair2.js\` | the new heads and their hairstyles, the student's curls |
 | \`src/face2.js\` | the new face drawings |
-| \`src/outfits.js\` | both outfits, the watch, the snaps |
+| \`src/outfits.js\` | the three outfits, the watch, the snaps, the student's glasses and backpack |
 
 The new clothes add two things the first character never needed. **Colour blocks** (the puffer's navy, cream
 and orange panels, the varsity stripes and patch, the shoe panels) are drawn per pixel from each vertex's
@@ -83,11 +94,11 @@ keeps its hue** in deep shade (a floor of its own colour on the bounce light), s
 turn grey: no black and no dark grey anywhere, as for the first character. Both are added to a shader only when
 the material asks for them.
 
-**The first character is unchanged.** Every code path above branches on the character; his mesh data
+**The first character is unchanged**, and adding the student changed none of the other three (fingerprints of every mesh channel, before and after, identical). Every code path above branches on the character; his mesh data
 (positions, normals, colours, shade, weights, seams of all nine meshes), his bones, \`rig.json\` and his shader
 source are identical to the approved version, checked by fingerprint.
 
-To compare a new character with his picture: \`CAST=sporty node tests/compare.mjs out/\`. To run the checks on
+To compare a new character with his picture: \`CAST=sporty node tests/compare.mjs out/\` (or \`CAST=student\`). To run the checks on
 him: \`URL='http://127.0.0.1:8792/preview.html?c=sporty' node tests/acceptance.mjs\`. All eight pass for each.
 
 ## How the model is made

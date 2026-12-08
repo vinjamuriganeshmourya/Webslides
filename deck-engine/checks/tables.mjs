@@ -3,6 +3,9 @@
  * A "row group" = 2+ sibling elements with the same grid-template-columns (2+ tracks), or <tr>s.
  * A row counts as highlighted at `?still` when it carries an orange background or an orange inset shadow.
  * Returns { tables: [{rows, highlighted: [idx...], last: bool}] }, indexes 1-based within the group.
+ * A row the deck data asks to highlight (VisualTable `highlight`, marked `data-hl="asked"`) is listed but never makes
+ * `last` true: the rule is against the old default last-row bar, not a row the TR asks for (Session 27 T05, 2026-12-07:
+ * the TR highlights Identity service, which is the table's last row).
  */
 export function tables() {
   const section = [...document.querySelectorAll('section')].pop()
@@ -44,7 +47,8 @@ export function tables() {
     const vis = rows.filter((r) => Number(getComputedStyle(r).opacity) > 0.05)
     const hi = []
     rows.forEach((r, i) => { if (lit(r)) hi.push(i + 1) })
-    out.push({ rows: rows.length, shown: vis.length, highlighted: hi, last: hi.includes(rows.length) })
+    const asked = rows[rows.length - 1]?.getAttribute('data-hl') === 'asked'
+    out.push({ rows: rows.length, shown: vis.length, highlighted: hi, last: hi.includes(rows.length) && !asked })
   }
   return { tables: out }
 }

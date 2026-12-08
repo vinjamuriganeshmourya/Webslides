@@ -149,7 +149,19 @@ export function SoftLight({ id, blur = 7, light = LAMP }: { id: string; blur?: n
 export function CastShadow({ id, dy = 3, blur = 3, opacity = 0.35 }: { id: string; dy?: number; blur?: number; opacity?: number }) {
   return (
     <filter id={id} x="-30%" y="-30%" width="160%" height="170%">
-      <feDropShadow dx="1.5" dy={dy} stdDeviation={blur} floodColor="#3A1B0B" floodOpacity={opacity} />
+      {/* The same shadow as one feDropShadow, built from its parts (Session 27 review, 2026-12-07: "pixelated edge from
+          shoulder to wrist", "the hands outline glitches"). Drawn by Chrome / Brave on the GPU (every person's frame
+          in a 3D scene is drawn to a GPU canvas in a normal window), feDropShadow scattered blocky pale copies of the
+          limb's edge round it: a broken outline beside a sleeve, down an arm, round a hand. These four steps draw the
+          identical shadow cleanly there, at the same speed; headless (CPU) drawing never showed the fault. */}
+      <feGaussianBlur in="SourceAlpha" stdDeviation={blur} result="dsBlur" />
+      <feOffset in="dsBlur" dx={1.5} dy={dy} result="dsOff" />
+      <feFlood floodColor="#3A1B0B" floodOpacity={opacity} />
+      <feComposite in2="dsOff" operator="in" result="dsShadow" />
+      <feMerge>
+        <feMergeNode in="dsShadow" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
     </filter>
   )
 }

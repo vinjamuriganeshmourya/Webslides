@@ -172,6 +172,7 @@ Total rules: **141**. PART **63**, TEMPLATE **20**, CHECK **27**, HUMAN **31**. 
 | MOT-16 | Departed slides unmount; a crossfade never leaves two slides mounted or rewinds a finished one | memory slide-mode-stacking-bug | all courses | CHECK (nav-stress) | done-in-S5-code |
 | MOT-17 | Autoplay waits for a press's movement to settle; movement inside a press runs through one phase hook | generate-slides 2b.11 | python | PART (step registry) | todo |
 | MOT-18 | Nothing on a frame advances its own state on a timer; a press is the only change (idle loops allowed) | python R5c.4 | python | PART (python `steps` mode) | todo |
+| MOT-19 | Correction 20 (Session 24, 2026-12-01): one point lit at a time, the figure's own element lit with it (`pointsLoop` + `litAt`); point 1 holds 3 s when a `pointsLoop` slide opens. Amended 2026-12-07 (Session 27): the sync only where it carries the concept; `litSync: false` turns it off on a slide, `buildS` paces the build evenly | generate-slides correction 20; cloud R17 | all courses | PART (`useBuild` `first`, `FIRST_HOLD_S` in render.tsx) + HUMAN (figure follows `litAt`) | done |
 
 ## Player & controls
 
@@ -241,6 +242,7 @@ Where two sources disagree, which one currently wins and why. Engine decisions n
 | FIG-36 | Session 9 correction 16: single-word tag under every untagged icon in technical visuals, sequential orange highlights loop forever, screenshot rings only where the TR caption points | HUMAN |
 | FIG-37 | Session 12: a TR that asks for each AWS service's icon beside its name in a table, or for cells shaded by owner, gets official marks inside the cell (`TableCell.icons`, white tiles, the table's float) and owner tints (`TableCell.tone`: customer blue / provider grey / shared half and half), never a text-only table | PART (table part `vtable.tsx`, `cellNode` in `icon.tsx`) |
 | FIG-38 | Session 13 visual standard (correction 17, 2026-11-16): technical visuals use `Ico3D` / `Tile3D` (`@/engine/icons3d`) on white plinth tiles, >= 20 px equal padding, orthogonal elbow connectors from box constants (`@/engine/figkit`), micro-animations and flow dots | PART (`icons3d.tsx`, `figkit.tsx`) / HUMAN |
+| FIG-39 | Clean people in 3D scenes (Session 27 review, 2026-12-07, slides 7 and 19: "pixelated edge from shoulder to wrist", "the hands outline glitches"): the rig's contact shadow is built from blur / offset / flood / composite / merge, never `feDropShadow`, which Chrome / Brave draw on the GPU canvas of a normal window as blocky pale fragments round a limb (headless CPU drawing never shows it: check people in a HEADED window); a person is drawn twice, depth-only inside + the frame blended with its own soft edge (premultiplied, `CAST_SOFT` for session overlays); the stage bitmap is an exact 2:1 of its device pixels below 2x | PART (`cast/rig/lighting.tsx` `CastShadow`, `three-stage.tsx` `castSprite`, `density`) |
 
 ## Human review checklist
 

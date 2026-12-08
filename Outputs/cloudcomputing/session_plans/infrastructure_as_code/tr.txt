@@ -1,0 +1,599 @@
+Session 24 : Infrastructure as Code
+
+
+RECAP: Session 23 : CI/CD Pipelines
+        1. Pipeline Anatomy: Triggers, jobs, steps & runners; workflow definition as code
+        2. Build & Test Stages: Linting, unit tests & quality gates; fail-fast behaviour
+        3. Container Build & Publish: Building images in the pipeline; publishing to a registry
+        4. Security in the Pipeline: Dependency, image & secret scanning; shift-left security
+        5. Deployment & AI Assistance: Automated deployment; approval gates &
+        environment protection; AI-drafted workflows & verification practices
+
+Agenda for Today's Session
+        1. Need for Infrastructure as Code: Problems with manual provisioning: drift,
+        irreproducibility & no audit trail; infrastructure as a versioned artifact
+        2. Declarative vs Imperative: Desired state vs scripted steps; IaC tool landscape —
+        Terraform & AWS CloudFormation compared
+        3. Providers & Resources: Provider configuration; resource blocks & attributes;
+        dependencies & the dependency graph
+        4. The Core Workflow: init, plan, apply & destroy; reading a plan before apply
+        5. State, Variables & Outputs: Purpose of state; the state file; input variables; outputs
+
+
+
+--------------------------------------- SECTION 1: 1. Need for Infrastructure as Code:
+Problems with manual provisioning: drift, irreproducibility & no audit trail;
+infrastructure as a versioned artifact ---------------------------------------
+
+Slide 1: Why Manual Provisioning Breaks Down
+Heading: Manual Provisioning Problem
+
+Subheading: Clicking Through Consoles
+
+Content:
+
+Manual console setup becomes inconsistent across environments. IaC uses code files to
+create infrastructure consistently and repeatedly.
+
+●​   Config drift: environments slowly diverge from one another
+●​   Irreproducibility: nobody can rebuild the exact same setup twice
+●​   No audit trail: console changes carry no reviewed record of what was intended or why
+●​   Scaling pain: ten servers mean ten rounds of identical manual work
+Analogy: Builders who put up each house from memory end up with houses that differ in
+small ways, but builders who follow one blueprint get identical houses every time — just as
+one IaC file builds every environment the same way.
+
+Visual Guidance: Before/after picture: left side shows three server icons with slightly
+different, inconsistent settings (labelled 'drift'); right side shows three identical server icons
+built from one highlighted code file.
+
+Speaker Notes: "Open by asking how a team keeps ten environments identical when each is
+built by hand. Point to the drift picture and name the three failures: drift, irreproducibility,
+no audit trail. Interview hook: drift is a common root-cause question for 'why did staging
+work but production failed'."
+
+
+
+Slide 2: Drift and the Missing Trail
+Heading: Drift Mechanism
+
+Subheading: How Gaps Appear
+
+Content:
+
+Drift builds up because manual changes happen outside any record, so the running system
+and its intended design quietly stop matching.
+
+●​   One engineer patches a server directly during an incident
+●​   Another adjusts a setting through the console with no review or recorded reason
+●​   No single file states what the server should look like
+●​   AWS CloudTrail logs API calls, but not the intended configuration or the reason
+●​   Debugging an outage means comparing servers by hand
+
+Visual Guidance: Timeline strip: three dated manual changes made directly on a running
+server, each shown as an unlabelled sticky note, ending in a question mark over 'what is the
+true state now'.
+
+Speaker Notes: "Explain that CloudTrail records that an API call happened, not the
+intended desired configuration — that gap is why drift is hard to trace. Ask: why does an
+unreviewed console change hurt more than a scripted one? Mention this connects directly to
+the audit-trail gap raised on the previous slide."
+
+
+
+Slide 3: Infrastructure as a Versioned Artifact
+Heading: Infra As Artifact
+
+Subheading: Code In Git
+
+Content:
+Infrastructure as Code (IaC) treats a server's definition as a file stored in version control, the
+same system already used for application code, so every change is tracked rather than
+clicked.
+
+●​   Each change is a Git commit with author and timestamp
+●​   A pull request review happens before infrastructure changes
+●​   Rolling back means reverting to a previous commit and applying it
+●​   The committed file is the single source of truth, not memory
+
+Visual Guidance: Diagram: a Git commit history line with three commits, each pointing to a
+snapshot of a server configuration; the latest commit highlighted as 'current infrastructure'.
+
+Speaker Notes: "Tie this back to the drift problem: a versioned file removes the guesswork
+about what the server should look like. Note that this is the same commit-review workflow
+already used for application code. Exam hook: expect a question contrasting configuration
+drift with a versioned, auditable definition."
+
+
+
+
+--------------------------------------- SECTION 2: 2. Declarative vs Imperative: Desired
+state vs scripted steps; IaC tool landscape — Terraform & AWS CloudFormation
+compared ---------------------------------------
+
+Slide 5: IaC Styles and the Tool Landscape
+Heading: IaC Approaches Tools
+
+Subheading: Two Styles Two Tools
+
+Content:
+
+Teams writing infrastructure code choose a style for expressing intent and a tool for
+executing it; both choices shape how reliably a system reaches its target state.
+
+●​ Declarative IaC: describes the desired end state only
+●​ Imperative IaC: scripts the exact ordered steps to take
+●​ Terraform: multi-cloud tool from HashiCorp, written in HashiCorp Configuration
+   Language (HCL)
+●​ AWS CloudFormation: native AWS service, templates in JSON or YAML
+
+Visual Guidance: Two-box diagram: a left box labelled Style holding declarative and
+imperative, a right box labelled Tool holding the Terraform and CloudFormation logos, each
+marked with its scope.
+
+Speaker Notes: "Explain that every IaC tool picks one of two styles for expressing
+infrastructure, and that Terraform and CloudFormation are the two tools compared in this
+session. Mention the AWS CloudFormation console's Stacks page as where templates
+actually run. Interviewers often ask which paradigm a given tool follows. Mention OpenTofu
+as the open-source community fork of Terraform."
+
+
+
+Slide 6: Declarative Versus Imperative IaC
+Heading: Declarative Vs Imperative
+
+Subheading: Desired State Vs Steps
+
+Content:
+
+Stating what the final setup should look like differs from listing each command to build it.
+Declarative Infrastructure as Code (IaC) specifies the desired state and lets the tool work out
+the steps; imperative IaC is a script of ordered actions the engineer must get right.
+
+●​   Re-running a declarative configuration gives the same end state, called idempotency
+●​   Imperative scripts execute line by line with no automatic diffing
+●​   Re-running an imperative script can duplicate resources without careful checks
+●​   Declarative state drifts visibly when manual changes bypass the tool
+
+Analogy: Cooking a dish by specifying the final taste and result lets the chef decide the
+steps, while following a fixed recipe requires completing each step in order — just as
+declarative IaC defines the desired state, while imperative IaC specifies the exact steps to
+reach it.
+
+Visual Guidance: Side-by-side icons: a destination pin labelled 'declarative' and a
+numbered step list labelled 'imperative'.
+
+Speaker Notes: "Stress that declarative tools converge to the same end state no matter how
+many times they run, while imperative scripts replay exact commands. Point out that re-
+running a creation script can create duplicate resources if not scripted carefully. Expect an
+interview question asking which model Terraform and CloudFormation follow."
+
+
+
+Slide 7: Terraform vs CloudFormation Compared
+Heading: Terraform Vs CloudFormation
+
+Subheading: Tool Comparison
+
+Content:
+
+Terraform and CloudFormation both follow the declarative model, so the real choice is about
+scope, language and portability, not paradigm. Writing any template still requires telling the
+tool which cloud provider and resources to manage.
+Aspect                         Terraform                       AWS CloudFormation
+Scope                          Multi-cloud (AWS, Azure,        AWS-only
+                               GCP)
+Language                       HashiCorp Configuration         JSON or YAML template
+                               Language (HCL)
+State tracking                 Separate state file managed Managed internally by AWS
+                               by Terraform
+Console/access                 Command-line driven, HCP        AWS Console:
+                               Terraform (formerly             CloudFormation Stacks page
+                               Terraform Cloud) optional
+Multi-cloud estates favour Terraform's portability, while AWS-only shops lean on
+CloudFormation's native integration; the next step is tracing how either tool actually runs a
+change.
+
+Visual Guidance: Four-row comparison table, one small logo icon beside each tool's column
+header.
+
+Speaker Notes: "Explain that multi-cloud teams often pick Terraform while AWS-only shops
+lean on CloudFormation's native integration. Point to the CloudFormation Stacks page as
+where templates actually deploy. A common interview question asks why Terraform works
+across providers while CloudFormation does not."
+
+
+
+
+--------------------------------------- SECTION 3: 3. Providers & Resources: Provider
+configuration; resource blocks & attributes; dependencies & the dependency
+graph ---------------------------------------
+
+Slide 8: Terraform Building Blocks Overview
+Heading: Terraform Building Blocks
+
+Subheading: Provider, Resource, Graph
+
+Content:
+
+A Terraform configuration is built from three connected pieces: a provider that names the
+target cloud, resource blocks that describe what to create there, and the links between those
+blocks.
+
+●​   Provider: the plugin plus region and credentials that point Terraform at a cloud
+●​   Resource block: one infrastructure object and its settings
+●​   Dependency: one resource needing another's output first
+●​   Dependency graph: the order Terraform builds things in
+Visual Guidance: Three connected boxes left to right: Provider block, Resource block,
+Dependency graph — arrows showing provider feeds resource, resources feed the graph.
+
+Speaker Notes: "Set up the three pieces before going deep on each. Mention that the plan/
+apply loop comes later in the session; first look inside the configuration file itself. Exam
+angle: ask what a provider block configures versus a resource block."
+
+
+
+Slide 9: Configuring a Provider
+Heading: Provider Configuration
+
+Subheading: Naming The Target
+
+Content:
+
+A provider is the plugin that lets Terraform speak to a specific cloud's API; the provider
+block tells Terraform which cloud, which account, and which region to act on.
+
+●​   Declares the cloud: AWS, Azure, GCP or another target
+●​   Sets region: for example, ap-south-1 for Mumbai
+●​   Credentials are better read from the environment or an IAM role than written in the file
+●​   required_providers pins the provider version so every run behaves the same
+●​   Multiple providers allowed for multi-cloud configurations
+
+Analogy: A provider is like choosing which courier company handles a delivery — the
+address format and pickup rules differ by company, exactly as the same resource type is
+created differently by each provider's plugin.
+
+Visual Guidance: Code snippet box showing a short provider block with aws and region
+fields highlighted.
+
+Speaker Notes: "Point out the provider block is configuration, not code logic — just naming
+the target and its region. Note this is a one-time setup at the top of a Terraform project.
+Exam hook: ask why multi-cloud Terraform needs multiple provider blocks."
+
+
+
+Slide 10: Resource Blocks and Attributes
+Heading: Resource Blocks
+
+Subheading: Type, Name, Attributes
+
+Content:
+
+Each infrastructure object a configuration manages is written as one resource block,
+identified by its type and a local name, with attributes describing its desired settings.
+Part                            Example                   Meaning
+Resource type                   aws_instance              which object kind Terraform
+                                                          manages
+Local name                    web_server                  how this block is referenced
+                                                          elsewhere
+Attribute                     instance_type  = "t3.micro" a configurable property of
+                                                          the object
+Reference                     aws_instance.web_server.id another block reading this
+                                                          resource's output
+Visual Guidance: Annotated code box: resource "aws_instance" "web_server" { ... } with
+arrows labelling type, name and an attribute line.
+
+Speaker Notes: "Walk through the type-name-attribute pattern line by line on the sample
+block. Stress that the local name is only for referencing inside the configuration, never the
+real cloud resource name. Exam hook: ask what identifies a resource uniquely inside the
+state."
+
+
+
+Slide 11: Dependencies Between Resources
+Heading: Resource Dependencies
+
+Subheading: Implicit And Explicit
+
+Content:
+
+A resource often needs a value another resource produces, for instance a server needing the
+ID of the network it sits in; Terraform tracks this link automatically from the reference in the
+code.
+
+●​   Implicit dependency: one block's attribute references another block
+●​   Explicit dependency: depends_on forces an order with no reference
+●​   Terraform infers creation order from these references alone
+●​   A changed upstream resource triggers recalculation downstream
+
+Visual Guidance: Two small code blocks side by side: a subnet resource and an instance
+resource whose subnet_id references the subnet's id attribute, arrow drawn between them.
+
+Speaker Notes: "Explain that most dependencies need no special keyword — referencing
+an attribute is enough. Mention depends_on only for the rare case with no attribute link,
+such as an IAM permission needed before an action runs. Exam hook: ask the difference
+between implicit and explicit dependency."
+
+
+
+Slide 12: The Dependency Graph
+Heading: Dependency Graph
+Subheading: Build Order Resolved
+
+Content:
+
+Terraform assembles every resource and its references into a directed graph before
+touching the cloud, then walks that graph to decide what can be built in parallel and what
+must wait.
+
+●​   Nodes: each resource and data source in the configuration
+●​   Edges: a dependency from one resource to another
+●​   Independent resources are created in parallel for speed
+●​   A cycle in the graph is rejected before any apply runs
+
+With the build order fixed, Terraform can next work out exactly which resources a change
+would affect — that calculation is what the plan step shows before anything is applied.
+
+Visual Guidance: Directed graph diagram: VPC node pointing to subnet node pointing to
+instance node, with a separate independent security-group node off to the side, arrows
+showing build order.
+
+Speaker Notes: "Use the graph to explain why Terraform can create unrelated resources at
+the same time instead of strictly one after another. Point to the independent node as
+something built in parallel with the chain. Exam hook: ask what happens if two resources
+reference each other, creating a cycle."
+
+
+
+
+--------------------------------------- SECTION 4: 4. The Core Workflow: init, plan, apply
+& destroy; reading a plan before apply ---------------------------------------
+
+Slide 13: The Terraform Workflow Loop
+Heading: Terraform Workflow Loop
+
+Subheading: Four Core Commands
+
+Content:
+
+Resource blocks and the dependency graph only describe infrastructure; a fixed command
+cycle actually builds, checks and removes it, using a state file where Terraform records the
+resources it manages.
+
+●​   init: downloads provider plugins, sets up the backend
+●​   plan: computes the difference, config versus current state
+●​   apply: executes that difference against the real account
+●​   destroy: removes every resource the state file tracks
+Visual Guidance: Circular loop diagram: init to plan to apply, looping back to plan on the
+next change, with destroy as a separate exit arrow.
+
+Speaker Notes: "Walk the loop once before detailing each command. Mention this cycle
+repeats for every change to a Terraform project, from a terminal pointed at an AWS
+account."
+
+
+
+Slide 14: Init And Plan In Detail
+Heading: Init And Plan
+
+Subheading: Setup And Preview
+
+Content:
+
+Init prepares the working directory before anything is read for differences; plan then
+previews exactly what would change.
+
+●​   init creates a .terraform folder with downloaded plugins
+●​   init configures the backend that stores the state file
+●​   plan refreshes live resources and compares them with the configuration.
+●​   plan output is never applied automatically, only displayed
+
+Visual Guidance: Two-step strip: init box feeding provider plugins in, plan box producing
+an add/change/destroy count out.
+
+Speaker Notes: "Stress that init is a one-time setup step per directory, re-run only when
+providers or backends change. Interviewers often ask why plan is read-only."
+
+
+
+Slide 15: Apply And Destroy In Detail
+Heading: Apply And Destroy
+
+Subheading: Executing The Change
+
+Content:
+
+Apply turns an approved plan into real AWS resources, while destroy reverses the whole
+cycle by removing everything the state file lists.
+
+●​   apply asks for confirmation unless a saved plan file is provided.
+●​   apply can consume a saved plan file, so exactly the reviewed changes run
+●​   destroy deletes every tracked resource, not just one
+●​   destroy can delete resources along with their data, so it is tested in non-production first
+Visual Guidance: Loop diagram from slide 13 highlighted at apply and destroy, with a red
+warning icon on destroy.
+
+Speaker Notes: "Point out that apply without a saved plan re-plans first, which can differ if
+the account changed meanwhile. Ask: why does destroy need the same state file as apply?"
+
+
+
+Slide 16: Reading A Plan Before Apply
+Heading: Reading A Plan
+
+Subheading: Before Applying Changes
+
+Content:
+
+A plan output lists every change by a symbol before any resource is touched, letting the
+engineer catch an unintended change.
+
+Symbol                                         Meaning
++                                              Resource will be created
+-                                              Resource will be destroyed
+~                                              Resource updated in place
+-/+                                            Resource replaced: destroyed, then
+                                               recreated
+Changing instance_type on aws_instance.web is shown as "~" because AWS can resize it in
+place, but changing its ami is shown as "-/+" because that attribute forces replacement; the
+summary then reads: Plan: 1 to add, 0 to change, 1 to destroy.
+
+Visual Guidance: Terminal-style text block showing the aws_instance.web line with its -/+
+symbol (ami change) and the final Plan: 1 to add, 0 to change, 1 to destroy summary.
+
+Speaker Notes: "Have the class spot the -/+ symbol first and explain it means a forced
+replacement, not a safe in-place update. Reading this summary line carefully before typing
+yes is what separates a controlled change from accidental downtime. Contrast it with an
+instance_type change, which AWS applies in place. State, covered next, is what the plan
+compares against."
+
+
+
+
+--------------------------------------- SECTION 5: 5. State, Variables & Outputs: Purpose
+of state; the state file; input variables; outputs ---------------------------------------
+
+Slide 17: State, Variables and Outputs Landscape
+Heading: IaC Data Landscape
+
+Subheading: Three Supporting Pieces
+Content:
+
+Beyond providers and resource blocks, three mechanisms let a configuration track reality,
+stay reusable, and share results.
+
+●​ State: records what Terraform has actually created
+●​ Input variables: feed different values into one configuration
+●​ Outputs: publish results for scripts or other modules
+
+Visual Guidance: Three labelled boxes in a row — State, Variables, Outputs — each with a
+one-line icon: a ledger, a blank form, a printed receipt.
+
+Speaker Notes: "Set up the three pieces as the plumbing behind the apply workflow, not
+new resource types. Mention each will be opened in turn. Hook: interviewers often ask what
+state actually is for."
+
+
+
+Slide 18: Why Terraform Needs State
+Heading: Why State Exists
+
+Subheading: Purpose Of State
+
+Content:
+
+Terraform keeps its own record of every resource it built, called state, mapping each
+resource block to the real resource's unique ID.
+
+●​   Lets Terraform compute only what changed since last apply
+●​   Makes drift detectable by comparing state to real infrastructure
+●​   Tracks resource dependencies for correct create and destroy order
+●​   May contain sensitive attribute values, so access must be restricted
+
+Analogy: A librarian's register links each borrower to the exact book ID they took, so the
+librarian knows what is out without searching every shelf — just as Terraform's state links
+each resource block to the real resource ID, so it knows what it manages without searching
+the whole cloud account.
+
+Visual Guidance: Diagram: configuration file on left, arrow through 'state' box, arrow to
+real cloud resources on right, labelled 'maps to'.
+
+Speaker Notes: "Stress that state is Terraform's memory, not a configuration file. Use the
+passbook line verbally before naming state formally. Exam hook: ask what breaks if the state
+file is lost or edited by hand."
+Slide 19: Inside the State File
+Heading: Inside State File
+
+Subheading: Format And Backend
+
+Content:
+
+The state is a JSON file holding every managed resource's attributes and metadata, and
+where it lives changes how safely a team can share it.
+
+●​ Local backend: single terraform.tfstate file on one machine
+●​ Remote backend: shared storage, commonly an Amazon S3 bucket
+●​ State locking: the S3 backend can lock natively with use_lockfile; older setups used a
+   DynamoDB table
+●​ Drift surfaces when plan compares state against live resources
+
+Visual Guidance: Before/after pair: left shows config and real infrastructure matching;
+right shows a manually changed resource with state still showing the old value, labelled
+'drift'.
+
+Speaker Notes: "Point out that losing or corrupting this file is a common real incident,
+hence the locking and remote storage. Name S3 with native locking as the standard team
+setup, noting that older setups paired S3 with DynamoDB. Exam hook: ask why two
+engineers applying at once without locking is dangerous."
+
+
+
+Slide 20: Parameterizing with Input Variables
+Heading: Input Variables
+
+Subheading: Parameterizing Configuration
+
+Content:
+
+Hardcoding a region or instance size forces a rewrite for every environment. An input
+variable lets one configuration accept a different value at run time.
+
+●​   Type constraint and optional default narrow accepted values
+●​   Supplied via a variables file, CLI flag or environment variable
+●​   Validation blocks reject malformed or out-of-range values early
+●​   Marked sensitive to hide values from plan and apply output (they still appear in state)
+
+Analogy: A job application form keeps the same blank fields for every applicant, while each
+person fills them differently — just as a Terraform variable keeps the configuration fixed
+while its supplied value changes per run.
+
+Visual Guidance: Show a variables.tf snippet beside three tfvars files labelled dev, staging,
+prod feeding the same configuration file.
+Speaker Notes: "Emphasise that variables are what make one configuration reusable across
+environments rather than copy-pasted. Point to the type and default fields as the two most
+interview-tested parts. Hook: ask what a validation block checks before apply even starts."
+
+
+
+Slide 21: Publishing Results with Outputs
+Heading: Output Values
+
+Subheading: Exposing Results
+
+Content:
+
+A value such as a created server's public address exists only inside that resource once it is
+built. An output block exposes it after apply, so it becomes a result the operator reads or
+another configuration consumes.
+
+●​   Declared with a name and the expression it exposes
+●​   Printed to the terminal automatically after a successful apply
+●​   Read by other modules through a module reference
+●​   Marked sensitive to suppress display of secret values (still stored in state)
+
+Analogy: A shop receipt prints only the final bill, not the shop's full stock ledger — just as
+an output exposes one computed value from a configuration without revealing everything it
+holds.
+
+Visual Guidance: Terminal-style text showing 'Outputs: instance_public_ip = 203.0.113.12'
+after an apply, with an arrow pointing to that single exposed line.
+
+Speaker Notes: "Clarify outputs are read-only — they do not create anything, only surface a
+value already computed. Point to the printed output line as what an operator actually sees.
+Exam hook: ask how one module passes a value to another module."
+
+
+
+Key Takeaways
+         1. Need for Infrastructure as Code: Problems with manual provisioning: drift,
+         irreproducibility & no audit trail; infrastructure as a versioned artifact
+         2. Declarative vs Imperative: Desired state vs scripted steps; IaC tool landscape —
+         Terraform & AWS CloudFormation compared
+         3. Providers & Resources: Provider configuration; resource blocks & attributes;
+         dependencies & the dependency graph
+         4. The Core Workflow: init, plan, apply & destroy; reading a plan before apply
+         5. State, Variables & Outputs: Purpose of state; the state file; input variables; outputs
+Upcoming Session : Advanced IaC & Governance
+
+                          Thank You | All the Best
+

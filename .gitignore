@@ -181,3 +181,8 @@ shot*.mjs
 
 # the universal deck-generation handbook: a hand-off document for other AIs, kept local
 DECK_GENERATION_HANDBOOK.md
+
+# ── prototyping ───────────────────────────────────────────────────────────
+# Tryout decks and a private engine copy for motion experiments (user,
+# 2026-12-08). Never committed: what is approved here moves into deck-engine.
+prototyping/

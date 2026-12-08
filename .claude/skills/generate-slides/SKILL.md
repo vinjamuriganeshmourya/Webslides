@@ -183,6 +183,42 @@ written here.
 >    - Why: Session 22's first build shipped a developer with his laptop under the table and hands off the keys (slides
 >      8, 29), an architect's and a planner's hands behind the blueprint, bricks appearing without a hand (slide 18), and
 >      slide 49 at a wider points column than slide 48, which left its figure with no padding.
+>
+> 19. **The note box under a slide is blue, one colour family** (user, 2026-11-30, Session 24 Infrastructure as Code
+>    review, slide 32: "Persistent rule: In all further sessions and edits, this box stays blue"):
+>    - A `note` (the TR's closing line under the points and figure) is written `{"tone": "info", "bg": "blue"}`: blue
+>      background, blue border, blue glow, blue side bar. Never blue mixed with orange across those four parts.
+>    - If a note ever has to be orange, the background, border, glow and side borders all change to orange together,
+>      as one colour. Check every edge, the side borders included, on the screenshot.
+>    - Why: Session 24 slide 32 shipped the engine's default note (orange-tinted box, blue side bar), and the user
+>      asked for the whole box in one blue.
+>
+> 20. **Points light one at a time, the figure follows, and point 1 holds 3 s** (user, 2026-12-01, Session 24
+>    Infrastructure as Code review, slide 47: "for the future decks it is the rule for all"):
+>    - Only ONE point is lit at any moment. Never give two points the same `at` on a slide whose figure highlights
+>      them in turn; split the step instead.
+>    - Each point lights its own element in the figure, and that element goes back to unlit when the point moves on.
+>      Set `pointsLoop` (4 s) on the slide and draw the custom figure's lit item from `p.litAt` (no walk of its own),
+>      so the left point and the right element always change together.
+>    - When the slide opens, point 1 holds for 3 s before the build moves on (5 s was tried first and was "too long"). The engine does this for every
+>      `points` / `lead` slide with `pointsLoop` (`FIRST_HOLD_S` in `deck-engine/src/engine/render.tsx`; `firstHold`
+>      on a slide overrides it in seconds). Later points keep the `pointsLoop` pace.
+>    - Verified on timed screenshots of the auto-played build (point 1 still lit at ~2.5 s, then each point and its
+>      element alone), not only the held frame.
+>    - Why: Session 24 slide 47 shipped with points 1 and 2 sharing `at: 1` (two lit together), a figure cycling on
+>      its own 2.6 s timer while the left points stayed on the last one, and point 1 lit for a single 380 ms build tick.
+>    - **Amended 2026-12-07: the sync only where it carries the concept, never on every slide** (user, Session 27
+>      Multi-Cloud Deployment review: "Keep this sync behavior only on slides where it conveys a key concept. Remove
+>      it from slides where it is decorative. Do not apply it to every slide."; asked, the user had it recorded here).
+>      Keep `pointsLoop` (and the rules above) where each point is its own distinct part of the picture and lighting
+>      them in turn teaches the idea: Session 27 kept it on T03 (four residency rules, four pins), T07-B (manifest,
+>      task definition, settings) and T11 (three open-standard rows). Where the points sit over one shared picture
+>      and the lit point adds nothing, set `litSync: false` on the slide and drop `pointsLoop`: no point lights, the
+>      figure lights nothing, its parts still build, paced evenly by `buildS` (seconds a step; Session 27 used 0.65).
+>      Session 27 removed it from T02, T02-B, T07, T13 and T13-B. Decide slide by slide when planning; say which in
+>      the plan.
+>    - Why (amendment): Session 27 shipped the sync on all eight points slides, two-point slides included, where it
+>      was decoration and slowed the build to one part every 3-4 s.
 
 ---
 
@@ -614,6 +650,11 @@ ends are typed numbers drifts the first time either end is nudged.
 A figure earns its place by making an argument a sentence cannot. Decorative
 graphics are worse than none.
 
+**Infographics are on request only** (user, 2026-12-01). When the user's request
+for a deck asks for infographics, load `.claude/skills/infographics/SKILL.md` and
+apply it from the plan on. When it does not, ignore that skill: it is a
+condition the user switches on, not a standing correction.
+
 **Look for an existing figure first.** The kit already has domain figures, all
 on the `@/ui` barrel: `ContainerJourney` · `TwoRuntimes` · `OneProcessRule` ·
 `MachineBoundary` · `ComposeNetwork` · `VolumeSurvival` · `YamlNesting` ·
@@ -677,6 +718,18 @@ Reach for them by job:
 | trying several designs for one figure before choosing | `prototype` |
 | gesture, depth, materials, optical type | `apple-design`, `interaction-design` |
 | an abstract divider or section illustration | `signal-geometry` |
+| choosing an infographic type for a content shape (only when the user asked for infographics) | `diagram-design` (selection + `references/type-*.md`), `antv-infographic` (template names as vocabulary), `infographic-design` (subject metaphor, layouts, ByteByteGo style) |
+| drawing ring segments, roads, masks, one-shot path draws | `svg-animations` |
+| what the eye reads first in a figure | `visual-hierarchy` |
+| designing an original infographic as a graphic designer | `graphic-design`, `canvas-design` (idea first), `illustration-style` |
+| reviewing a rendered figure's balance, whitespace and grouping | `critique-composition` |
+
+`diagram-design`, `antv-infographic`, `svg-animations`, `infographic-design`,
+`visual-hierarchy`, `graphic-design`, `canvas-design`, `illustration-style` and
+`critique-composition` (installed 2026-12-01)
+are read through `.claude/skills/infographics/SKILL.md` §7, which says what to
+take from each and what to ignore: their colours, the diagram-design style-guide
+gate, the AntV runtime, and any loop inside an svg.
 
 **Two of these skills disagree with this repo, and the repo wins.**
 

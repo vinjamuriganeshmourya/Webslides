@@ -9,9 +9,9 @@ import path from 'node:path';
 
 const HERE = path.resolve(import.meta.dirname, '..');
 const OUT = process.argv[2] || path.join(os.tmpdir(), 'char3d-compare');
-// CAST=sporty|varsity compares another character with his own picture (framed the same way: soles on SOLE, centre on CX)
+// CAST=sporty|varsity|student compares another character with his own picture (framed the same way: soles on SOLE, centre on CX)
 const CAST = process.env.CAST || 'mustard';
-const REFS = { mustard: ['../../../assets/illustrations/Mustard Hoodie Boy in 3D Style.png', 1397, 531], sporty: ['Sporty 3D Boy Character Render.png', 1398, 535], varsity: ['Stylized Boy with Side-Swept Hair.png', 1412, 536] };
+const REFS = { mustard: ['../../../assets/illustrations/Mustard Hoodie Boy in 3D Style.png', 1397, 531], sporty: ['Sporty 3D Boy Character Render.png', 1398, 535], varsity: ['Stylized Boy with Side-Swept Hair.png', 1412, 536], student: ['compare/student/reference-front.png', 1400, 543] };
 const REF = process.env.REF || path.resolve(HERE, REFS[CAST][0]);
 const SOLE = +(process.env.SOLE || REFS[CAST][1]), CX = +(process.env.CX || REFS[CAST][2]);
 const URL_ = (process.env.URL || 'http://127.0.0.1:8792/preview.html') + (CAST === 'mustard' ? '' : '?c=' + CAST);

@@ -191,6 +191,12 @@ export const SURFACES = {
   twill: { set: 'twill', rough: 0.9, normal: 1.0, gain: 1.08, slow: 0.1, sheen: 0.3, sheenRough: 0.7, ribs: true, seams: true, thread: 0.05 },
   sneaker: { set: 'smooth', rough: 0.55, normal: 0.3, gain: 1.03, slow: 0.03, seams: true, shoe: true },
   strap: { set: 'smooth', rough: 0.45, normal: 0.3, gain: 1.0, slow: 0.02 },
+  // the student's: the blue zip hoodie's jersey, the white tee, the backpack's nylon, the socks
+  hoodie2: { set: 'fleece', rough: 0.9, normal: 0.9, gain: 1.06, slow: 0.07, sheen: 0.4, sheenRough: 0.7, ribs: true, seams: true },
+  tee: { set: 'fleece', rough: 0.9, normal: 0.55, gain: 1.02, slow: 0.05, sheen: 0.25, sheenRough: 0.7, ribs: true, seams: true },
+  pack: { set: 'nylon', rough: 0.7, normal: 0.5, gain: 1.03, slow: 0.04, sheen: 0.2, sheenRough: 0.5, seams: true },
+  sock: { set: 'fleece', rough: 0.9, normal: 0.8, gain: 1.03, slow: 0.04 },
+  slate: { set: 'denim', rough: 0.9, normal: 0.9, gain: 1.1, slow: 0.1, sheen: 0.3, sheenRough: 0.6, seams: true, thread: 0.05 },
 };
 
 export function surfaceMaterial(kind, o = {}) {

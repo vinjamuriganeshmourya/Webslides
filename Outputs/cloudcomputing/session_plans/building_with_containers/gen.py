@@ -133,7 +133,7 @@ add(points('T04-B', 4, 'The Build Context', 'What Daemon Receives', [
     P('COPY path error: a file outside context cannot be copied in', 'i3d:alert'),
     P('Context root: set by the trailing dot in the build command', 'i3d:target'),
 ], 'A_T04B', 'Same folder → daemon drawing as T04, the context drawn as a boundary round the folder. Point 1: a file tile outside the boundary tries the arrow and stops at the edge, dashed with an orange cross and an alert badge; point 2: a terminal strip under the folder reading `docker build .` with the trailing dot lit (target icon) and a leader to the folder boundary. Loop as T04.',
-    notes=n4, pointsW=560))
+    notes=n4, pointsW=600))
 
 # ───────────────────────── section 2
 add({'id': 'D2', 'layout': 'breaker', 'index': 2, 'notes': AGENDA_FULL[1]})
@@ -374,7 +374,7 @@ add(points('T22-B', 22, 'Push And Pull Flow', 'Publishing An Image', [
     P('Push: uploads only the image layers the registry lacks', 'i3d:upload'),
     P('Pull: downloads only the layers missing from the local cache', 'i3d:download'),
 ], 'G_T22B', 'Same flow. Point 1 layer slabs ride up to the registry; the slabs it already holds stay put (tick), only the new slab moves; point 2 the deploy machine pulls only its missing slab down. Loop: layers ride push then pull.',
-    notes=n22, pointsW=560))
+    notes=n22, pointsW=600))
 
 n23 = '"Explain this goes beyond naming a tag: the registry itself can enforce that a tag never changes once pushed. A common interview question is why production pipelines pin a digest instead of trusting a tag alone."'
 add(points('T23', 23, 'Why Tags Must Lock', 'Registry-Level Immutability', [

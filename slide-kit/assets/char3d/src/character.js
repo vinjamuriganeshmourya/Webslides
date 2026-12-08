@@ -37,6 +37,12 @@ const CAST_SHADE = {
   sneaker: { aoTint: [0.62, 0.55, 0.55], ambTint: [1, 0.98, 0.98], stitch: '#E8DCD4', stripe: '#B9AFAA' },
   strap: { aoTint: [0.5, 0.5, 0.56], ambTint: [1, 1, 1] },
   cord: { aoTint: [0.7, 0.62, 0.55], ambTint: [1, 0.96, 0.92] },
+  // the student's: royal-blue jersey keeps its blue in shade; the white tee shades cool, as in his picture (#E7E5EA)
+  hoodie2: { aoTint: [0.3, 0.38, 0.86], ambTint: [0.86, 0.9, 1.12], stitch: '#1640B0', sheenColor: '#A8C0FF' },
+  tee: { aoTint: [0.74, 0.74, 0.82], ambTint: [0.98, 0.98, 1.03], stitch: '#D6D6E2', sheenColor: '#FFFFFF' },
+  pack: { aoTint: [0.45, 0.48, 0.74], ambTint: [0.9, 0.93, 1.12], stitch: '#1C2036', sheenColor: '#8A96D0' },
+  sock: { aoTint: [0.45, 0.48, 0.74], ambTint: [0.9, 0.93, 1.12] },
+  slate: { aoTint: [0.42, 0.44, 0.62], ambTint: [0.9, 0.9, 1.0], stitch: '#464A66', sheenColor: '#9096B4' },   // charcoal jeans, stitched in their own colour
 };
 
 export function createCharacter(face, opt = {}) {

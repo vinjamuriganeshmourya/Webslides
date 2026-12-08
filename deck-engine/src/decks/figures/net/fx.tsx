@@ -197,11 +197,11 @@ export function AwsMark({ w, caption }: { w: number; caption?: string }) {
  * The PointsFigure frame with lit points: the TR's points (each with its icon) on
  * the left, the figure on the right, the point the figure is acting out lit.
  */
-export function LitFigure({ id, kicker, title, lead: l, lesson, points, lit, figure, figH = 380, pointsW = 452, pointSize = 18, note }: { id: string; kicker: string; title: string; lead?: string; lesson: string; points: { icon: ReactNode; text: ReactNode }[]; lit: number | number[]; figure: ReactNode; figH?: number; pointsW?: number; pointSize?: number; /** a TR "Note" line under the points and the figure (engine 2026-11-11, Session 11) */ note?: ReactNode }) {
+export function LitFigure({ id, kicker, title, lead: l, lesson, points, lit, figure, figH = 380, pointsW = 452, pointSize = 18, note, figOut = 0, pointsNode }: { id: string; kicker: string; title: string; lead?: string; lesson: string; points: { icon: ReactNode; text: ReactNode }[]; lit: number | number[]; figure: ReactNode; figH?: number; pointsW?: number; pointSize?: number; /** a TR "Note" line under the points and the figure (engine 2026-11-11, Session 11) */ note?: ReactNode; /** px the figure's stage reaches past the content box on the right, so a wider points column moves the figure right instead of shrinking it (Session 26 slides 14-15, 2026-12-03) */ figOut?: number; /** drawn in place of the lit list, same column (the engine's `pointsForm` infographics, Session 16 review 2026-12-08); it is `pointsW` wide */ pointsNode?: ReactNode }) {
   const row = (
-    <div className="flex items-center" style={{ width: BOX_W, gap: 24 }}>
-      <LitPoints items={points} lit={lit} width={pointsW} size={pointSize} />
-      <Stage w={BOX_W - pointsW - 24} h={figH} active={false}>
+    <div className="flex items-center" style={{ width: BOX_W + figOut, gap: 24 }}>
+      {pointsNode ?? <LitPoints items={points} lit={lit} width={pointsW} size={pointSize} />}
+      <Stage w={BOX_W - pointsW - 24 + figOut} h={figH} active={false}>
         {figure}
       </Stage>
     </div>

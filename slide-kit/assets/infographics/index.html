@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Infographic shapes</title>
+<style>
+  body { margin: 0; padding: 32px 40px 56px; font-family: 'DM Sans', system-ui, sans-serif; color: #002A4B; background: #FFFFFF; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 28px; color: #6B7F95; font-size: 15px; }
+  h2 { font-size: 18px; margin: 32px 0 12px; }
+  h2 small { font-weight: 400; color: #6B7F95; font-size: 14px; margin-left: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  figure { margin: 0; background: #F5F8FF; border: 1px solid #CFDCF5; border-radius: 14px; padding: 18px 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  figure.ref { background: #FFFFFF; }
+  figure img { height: 120px; max-width: 100%; object-fit: contain; }
+  figcaption { font-size: 13px; font-family: ui-monospace, monospace; color: #002A4B; }
+  .ramp { display: flex; gap: 6px; margin-bottom: 8px; }
+  .ramp span { width: 54px; height: 22px; border-radius: 6px; font-size: 10px; color: #fff; display: grid; place-items: center; font-family: ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>Infographic shapes</h1>
+<p class="lead">Textless shapes to hold a slide's words, numbers or icons. Build with <code>python3 -I make.py</code>. Use <code>brand/</code> and <code>drafts/</code> on slides; <code>reference/</code> is the source as supplied.</p>
+<div class="ramp">
+  <span style="background:#8AABFD">#8AABFD</span><span style="background:#4C7AFD">#4C7AFD</span><span style="background:#2D63FB">#2D63FB</span><span style="background:#0146C7">#0146C7</span><span style="background:#00254B">#00254B</span><span style="background:#FF8A3D">lit only</span>
+</div>
+
+<h2>brand/ <small>the references, recoloured to the NxtWave ramp</small></h2>
+<div class="grid" id="brand"></div>
+
+<h2>drafts/ <small>new shapes in the same language</small></h2>
+<div class="grid" id="drafts"></div>
+
+<h2>reference/ <small>as supplied, 2026-12-04, never edited</small></h2>
+<div class="grid" id="reference"></div>
+
+<script>
+  const REF = ['wave-pillars-5', 'triangle-row-5', 'infinity-loop-2', 'donut-swirl-2', 'tab-badges-4', 'triangle-swirl-3']
+  const DRAFTS = ['chevron-steps-5', 'stair-bars-5', 'ring-segments-4', 'honeycomb-7', 'pyramid-layers-4', 'funnel-4',
+    'pin-timeline-5', 'venn-3', 'hub-spokes-6', 'ribbon-list-4', 'arrow-cycle-3', 'progress-tracks-4']
+  const fill = (id, names, cls) => {
+    document.getElementById(id).innerHTML = names.map((n) =>
+      `<figure class="${cls}"><img src="${id}/${n}.svg" alt="${n}"><figcaption>${id}/${n}.svg</figcaption></figure>`).join('')
+  }
+  fill('brand', REF, '')
+  fill('drafts', DRAFTS, '')
+  fill('reference', REF, 'ref')
+</script>
+</body>
+</html>
